@@ -1,0 +1,92 @@
+@startuml 06_componentes
+' ============================================================
+' AquaVida - Diagrama de componentes
+' Módulos del proyecto Django (miproyecto/) y sus dependencias,
+' ordenados por capas: cliente -> entrada -> aplicación Agua ->
+' servicios de Django -> base de datos.
+' ============================================================
+title AquaVida - Diagrama de componentes
+
+set separator none
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam componentStyle uml2
+skinparam packageStyle rectangle
+skinparam component {
+  BackgroundColor #EAF4FB
+  BorderColor #2E6F9E
+}
+skinparam ArrowColor #2E6F9E
+left to right direction
+
+component "Navegador web" as Browser
+
+package "Entrada (miproyecto/)" {
+  component "wsgi.py" as Wsgi
+  component "Middleware\n(Security, Session, CSRF,\nAuth, Messages, Clickjacking)" as Middleware
+  component "urls.py\n(rutas principales)" as RootUrls
+  component "settings.py" as Settings
+}
+
+package "Aplicación Agua" {
+  component "urls.py + convertidores.py\n(IdFechaConverter)" as AppUrls
+  component "views.py\n(login, logout, cookies,\ndashboard, detalle, CRUD)" as Views
+  component "admin.py\n(ModelAdmin, filtros)" as Admin
+  component "forms.py\n(IngresoForm, UsuarioForm, TinacoForm,\nMedicionForm, UbicacionForm, ...)" as Forms
+  component "templates/ + static/\n(base, dashboard, detalle,\nformulario, login, estilos.css)" as Templates
+  component "context_processors.py\n(aviso de cookies, versión CSS)" as Ctx
+  component "backends.py\n(NombreOCorreoBackend)" as Backend
+  component "bloqueo.py\n(intentos fallidos)" as Bloqueo
+  component "models.py\n(Rol, Usuario, Tinaco,\nMedicion, Ubicacion)" as Models
+}
+
+package "Servicios de Django 6.1" {
+  component "django.contrib.admin" as DjAdmin
+  component "django.contrib.auth\n(login, permisos)" as Auth
+  component "django.contrib.sessions" as Sessions
+  component "Caché LocMemCache" as Cache
+  component "ORM" as Orm
+  component "mariadb_xampp\n+ mysqlclient" as DbBackend
+}
+
+database "MariaDB 10.4 (XAMPP)\nbase bd" as DB {
+  component "Tablas del dominio\n(rol, usuario, tinaco,\nmedicion, ubicacion)" as Tables
+  component "Tablas de Django\n(django_session, ...)" as DjTables
+}
+
+' --- Flujo de una petición ---
+Browser --> Wsgi : HTTP (GET / POST)
+Wsgi --> Middleware
+Middleware --> RootUrls
+RootUrls --> AppUrls : /
+RootUrls --> DjAdmin : /admin/
+AppUrls --> Views
+DjAdmin --> Admin
+
+' --- Dependencias de la aplicación ---
+Views --> Forms
+Views --> Templates
+Views --> Auth : login(), @permission_required
+Ctx --> Templates
+Forms --> Models
+Forms --> Bloqueo : mensajes
+Admin --> Models
+Auth --> Backend : authenticate()
+Backend --> Bloqueo
+Backend --> Models
+Bloqueo --> Cache
+
+' --- Acceso a datos ---
+Models --> Orm
+Auth --> Sessions
+Sessions --> Orm
+Orm --> DbBackend
+DbBackend --> Tables : SQL / TCP 3306
+DbBackend --> DjTables
+
+note bottom of Settings
+  Configura AUTH_USER_MODEL = Agua.Usuario,
+  AUTHENTICATION_BACKENDS, CACHES,
+  sesiones y DATABASES (mariadb_xampp).
+end note
+@enduml

@@ -1,0 +1,85 @@
+@startuml 09b_patron_template_method
+' ============================================================
+' AquaVida - Patrón Template Method
+' Django define el algoritmo (filtrar el listado del Admin,
+' validar un modelo) y el proyecto solo redefine los pasos
+' variables: FiltroPotabilidad (admin.py) y Medicion.clean().
+' ============================================================
+title Patrón Template Method: filtro de potabilidad y validación de mediciones
+
+set separator none
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+  ArrowColor #2E6F9E
+}
+skinparam NoteBackgroundColor #FFFDF2
+skinparam NoteBorderColor #C9A227
+hide empty members
+
+package "Ejemplo 1: filtro de Django Admin" {
+  abstract class SimpleListFilter <<Clase abstracta>> #EEEEEE {
+    + title : str
+    + parameter_name : str
+    + value() : str
+    + choices(changelist)
+    + {abstract} lookups(request, model_admin)
+    + {abstract} queryset(request, queryset)
+  }
+  class ChangeList <<Django>> #EEEEEE {
+    + get_filters(request)
+    + get_queryset(request)
+  }
+  class FiltroPotabilidad <<Clase concreta>> {
+    + title = "estado del agua"
+    + parameter_name = "estado"
+    + lookups(request, model_admin)
+    + queryset(request, queryset)
+  }
+  ChangeList ..> SimpleListFilter : ejecuta el algoritmo\nde filtrado
+  SimpleListFilter <|-- FiltroPotabilidad
+}
+
+package "Ejemplo 2: validación del modelo" {
+  abstract class Model <<Clase abstracta>> #EEEEEE {
+    + full_clean()
+    + clean_fields()
+    + clean()
+    + validate_unique()
+  }
+  class Medicion <<Clase concreta>> {
+    - ph_medicion : decimal
+    - agua_medicion : decimal
+    + clean()
+  }
+  Model <|-- Medicion
+  note bottom of Medicion
+    Método plantilla full_clean():
+    1. clean_fields()
+    2. clean()  <- gancho que redefine Medicion
+    3. validate_unique()
+    Medicion.clean() rechaza más agua
+    que la capacidad del tinaco.
+  end note
+}
+
+class "constantes de models.py" as Constantes <<utilidad>> {
+  + PH_MINIMO_BEBIBLE = 6.5
+  + PH_MAXIMO_BEBIBLE = 8.5
+}
+FiltroPotabilidad ..> Constantes
+Medicion ..> Constantes
+
+note right of SimpleListFilter
+  Método plantilla: Django arma el panel con
+  lookups(), lee ?estado= con value() y filtra
+  el listado llamando a queryset().
+end note
+
+legend bottom
+  En gris: clases de Django. En blanco: clases del proyecto (Agua).
+endlegend
+@enduml

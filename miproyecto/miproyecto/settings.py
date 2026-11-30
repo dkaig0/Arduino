@@ -13,6 +13,9 @@ import os
 # Path permite trabajar con rutas de carpetas sin preocuparse del sistema operativo.
 from pathlib import Path
 
+# CSP trae los valores especiales de la política de seguridad de contenido ('self', 'none'...).
+from django.utils.csp import CSP
+
 # Carpeta raíz del proyecto (donde está manage.py). Sirve para armar otras rutas.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -29,8 +32,10 @@ SECRET_KEY = os.environ.get(
 # (se cambia con la variable de entorno DJANGO_DEBUG=False).
 DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
 
-# Direcciones desde las que se puede entrar: solo este computador.
-ALLOWED_HOSTS = ['localhost', '127.0.0.1']
+# Direcciones (dominios) desde las que se puede entrar. Por defecto, solo este computador.
+# En un servidor en la nube se define la variable DJANGO_ALLOWED_HOSTS con el dominio,
+# por ejemplo "aquavida.cl,www.aquavida.cl", sin tocar el código.
+ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
 
 # Aplicaciones activas en el proyecto.
@@ -55,6 +60,8 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # Agrega protecciones básicas de seguridad a las respuestas.
     'django.middleware.security.SecurityMiddleware',
+    # Agrega la cabecera Content-Security-Policy (ver SECURE_CSP más abajo).
+    'django.middleware.csp.ContentSecurityPolicyMiddleware',
     # Lee y escribe la cookie de sesión (sessionid) y carga la sesión desde la base.
     'django.contrib.sessions.middleware.SessionMiddleware',
     # Tareas comunes, como normalizar las direcciones.
@@ -89,7 +96,12 @@ AUTH_PASSWORD_VALIDATORS = [
     {
         # No puede parecerse al nombre de usuario ni al correo.
         'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator',
-        'OPTIONS': {'user_attributes': ('nombre_usuario', 'email_usuario')},
+        'OPTIONS': {
+            'user_attributes': ('nombre_usuario', 'email_usuario'),
+            # Parecido máximo permitido (de 0 a 1). Django usa 0,7 y con eso aceptaba
+            # "demo1234" para la cuenta "demo" (parecido 0,67). Con 0,5 se rechaza.
+            'max_similarity': 0.5,
+        },
     },
     # Mínimo 8 caracteres.
     {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
@@ -127,6 +139,44 @@ SESSION_COOKIE_SAMESITE = 'Lax'
 # solo viajen cifradas. En desarrollo se usa http://127.0.0.1, por eso van en False.
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+
+
+# HTTPS en producción (ISO/IEC 27002, control 8.24: uso de criptografía)
+# En desarrollo (DEBUG = True) se usa http://127.0.0.1 y estas opciones quedan apagadas.
+
+# Toda visita por http:// se redirige a https://.
+SECURE_SSL_REDIRECT = not DEBUG
+# HSTS: el navegador recuerda por un año que este sitio solo se abre con HTTPS.
+SECURE_HSTS_SECONDS = 0 if DEBUG else 60 * 60 * 24 * 365
+# La regla anterior vale también para los subdominios.
+SECURE_HSTS_INCLUDE_SUBDOMAINS = not DEBUG
+# Permite inscribir el dominio en la lista de HTTPS obligatorio de los navegadores.
+SECURE_HSTS_PRELOAD = not DEBUG
+
+
+# Política de seguridad de contenido (CSP)
+# Le dice al navegador de dónde puede cargar cada tipo de recurso. Si alguien
+# lograra inyectar un <script> en una página, el navegador no lo ejecutaría:
+# solo se aceptan scripts de este mismo sitio ('self'). Protección extra contra XSS.
+SECURE_CSP = {
+    # Por defecto, todo debe venir de este mismo sitio.
+    'default-src': [CSP.SELF],
+    # Scripts: solo archivos de este sitio, nunca código escrito dentro de la página.
+    'script-src': [CSP.SELF],
+    # Estilos: los de este sitio y los atributos style="..." que usan las plantillas
+    # (por ejemplo, la posición de la marca en la escala de pH).
+    'style-src': [CSP.SELF, CSP.UNSAFE_INLINE],
+    # Imágenes de este sitio y las que vienen incrustadas en las hojas de estilo.
+    'img-src': [CSP.SELF, 'data:'],
+    # Ningún plugin (Flash, applets).
+    'object-src': [CSP.NONE],
+    # Nadie puede cambiar la dirección base de los enlaces de la página.
+    'base-uri': [CSP.SELF],
+    # Ninguna página puede mostrar este sitio dentro de un marco (anti-clickjacking).
+    'frame-ancestors': [CSP.NONE],
+    # Los formularios solo pueden enviarse a este mismo sitio.
+    'form-action': [CSP.SELF],
+}
 
 # Archivo donde Django empieza a buscar las rutas del sitio.
 ROOT_URLCONF = 'miproyecto.urls'
@@ -172,15 +222,18 @@ DATABASES = {
     'default': {
         # Backend propio, definido en miproyecto/mariadb_xampp/base.py.
         'ENGINE': 'miproyecto.mariadb_xampp',
+        # Los datos de conexión se leen de variables de entorno (DB_NAME, DB_USER,
+        # DB_PASSWORD, DB_HOST, DB_PORT). Así, en un servidor en la nube la contraseña
+        # no queda escrita en el código. Si no están definidas se usan los valores de XAMPP.
         # Nombre de la base en phpMyAdmin.
-        'NAME': 'bd',
+        'NAME': os.environ.get('DB_NAME', 'bd'),
         # Usuario de MariaDB; en XAMPP viene root sin contraseña.
-        'USER': 'root',
-        'PASSWORD': '',
+        'USER': os.environ.get('DB_USER', 'root'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
         # El servidor corre en este mismo computador.
-        'HOST': '127.0.0.1',
+        'HOST': os.environ.get('DB_HOST', '127.0.0.1'),
         # Puerto por defecto de MariaDB y MySQL.
-        'PORT': '3306',
+        'PORT': os.environ.get('DB_PORT', '3306'),
         'OPTIONS': {
             # Codificación que admite tildes y la letra ñ.
             'charset': 'utf8mb4',
@@ -217,9 +270,58 @@ STATIC_URL = 'static/'
 # Correo
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        # Los correos se escriben en la consola en vez de enviarse de verdad.
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+if DEBUG:
+    MAILERS = {
+        'default': {
+            # En desarrollo los correos se escriben en la consola en vez de enviarse.
+            'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+        },
+    }
+else:
+    MAILERS = {
+        'default': {
+            # En producción se envían por un servidor SMTP real, con conexión cifrada (TLS).
+            'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+            # Los datos del servidor se leen de variables de entorno, no del código.
+            'OPTIONS': {
+                'host': os.environ.get('EMAIL_HOST', 'localhost'),
+                'port': int(os.environ.get('EMAIL_PORT', '587')),
+                'username': os.environ.get('EMAIL_USER', ''),
+                'password': os.environ.get('EMAIL_PASSWORD', ''),
+                'use_tls': True,
+            },
+        },
+    }
+
+
+# Bitácora de seguridad (ISO/IEC 27002, controles 8.15 y 8.16; OWASP A09)
+# Los eventos de ingreso, salida y bloqueo (Agua/auditoria.py y Agua/bloqueo.py)
+# se escriben en el archivo seguridad.log, junto a manage.py, y en la consola.
+LOGGING = {
+    'version': 1,
+    # No se apagan los registros que ya traen Django y otras librerías.
+    'disable_existing_loggers': False,
+    'formatters': {
+        # Cada línea: fecha y hora, nivel (INFO o WARNING) y el mensaje.
+        'seguridad': {'format': '{asctime} {levelname} {message}', 'style': '{'},
+    },
+    'handlers': {
+        'archivo_seguridad': {
+            'class': 'logging.FileHandler',
+            'filename': BASE_DIR / 'seguridad.log',
+            'encoding': 'utf-8',
+            # El archivo se crea recién cuando llega el primer evento.
+            'delay': True,
+            'formatter': 'seguridad',
+        },
+        'consola': {'class': 'logging.StreamHandler', 'formatter': 'seguridad'},
+    },
+    'loggers': {
+        'Agua.seguridad': {
+            'handlers': ['archivo_seguridad', 'consola'],
+            'level': 'INFO',
+            # No se repite en el registro general de Django.
+            'propagate': False,
+        },
     },
 }

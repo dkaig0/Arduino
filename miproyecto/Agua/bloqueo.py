@@ -14,6 +14,9 @@ y forms.py (muestra los mensajes).
 # hashlib convierte un texto en un código fijo (hash), para usarlo como nombre en el caché.
 import hashlib
 
+# logging escribe el bloqueo en la bitácora de seguridad (ver auditoria.py).
+import logging
+
 # math.ceil redondea hacia arriba (59.2 segundos se muestran como 60).
 import math
 
@@ -32,6 +35,9 @@ INTENTOS_PERMITIDOS = 3
 SEGUNDOS_BLOQUEO = 60
 # Si pasan 15 minutos sin nuevos fallos, el contador de intentos vuelve a cero.
 SEGUNDOS_MEMORIA_INTENTOS = 15 * 60
+
+# Bitácora de seguridad: el mismo registro que usa auditoria.py.
+registro = logging.getLogger("Agua.seguridad")
 
 
 def _cuenta(identificador):
@@ -78,6 +84,14 @@ def registrar_fallo(identificador):
         cache.set("bloqueo:" + cuenta, time.time() + SEGUNDOS_BLOQUEO, timeout=SEGUNDOS_BLOQUEO)
         # El contador vuelve a cero: al terminar el bloqueo hay 3 intentos nuevos.
         cache.delete("intentos:" + cuenta)
+        # Se anota el bloqueo: varios bloqueos seguidos son señal de un ataque.
+        # %r evita que el texto escrito en el login invente líneas en la bitácora.
+        registro.warning(
+            "Cuenta bloqueada %s segundos tras %s intentos fallidos: usuario=%r",
+            SEGUNDOS_BLOQUEO,
+            INTENTOS_PERMITIDOS,
+            identificador,
+        )
     else:
         cache.set("intentos:" + cuenta, intentos, timeout=SEGUNDOS_MEMORIA_INTENTOS)
 

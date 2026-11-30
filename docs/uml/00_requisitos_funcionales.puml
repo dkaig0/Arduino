@@ -1,0 +1,87 @@
+@startuml 00_requisitos_funcionales
+' ============================================================
+' AquaVida - Requisitos funcionales
+' Cada tabla agrupa los requisitos de un módulo del sistema.
+' Entre corchetes: el rol que puede ejecutarlo.
+'   [Ambos] = Administrador y Usuario
+'   [Admin] = solo Administrador
+'   [Sistema] = lo hace el sistema automáticamente
+' ============================================================
+title AquaVida - Requisitos funcionales
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam MapBackgroundColor #FFFFFF
+skinparam MapBorderColor #2E6F9E
+skinparam MapFontSize 12
+skinparam ranksep 20
+
+map "1. Autenticación y sesión" as M1 {
+  RF-01 => Iniciar sesión con nombre de usuario **o** correo y contraseña [Ambos]
+  RF-02 => Bloquear la cuenta 60 s tras 3 intentos fallidos e informar intentos restantes [Sistema]
+  RF-03 => Ofrecer "Mantener sesión iniciada" (7 días) o sesión que expira al cerrar el navegador [Ambos]
+  RF-04 => Cerrar sesión (solo por POST con token CSRF) [Ambos]
+  RF-05 => Tras el login, volver a la página pedida (?next) solo si es del mismo sitio [Sistema]
+  RF-06 => Exigir sesión en páginas protegidas; 403 si no hay permiso, 404 si no existe [Sistema]
+}
+
+map "2. Cookies" as M2 {
+  RF-07 => Mostrar aviso de cookies y guardar la decisión (aceptar / rechazar / volver a preguntar) por 1 año [Ambos]
+  RF-08 => Con consentimiento, guardar el último ingreso en una cookie firmada y mostrarlo en el dashboard [Sistema]
+  RF-09 => Al rechazar, eliminar la cookie opcional de último ingreso [Sistema]
+}
+
+map "3. Roles y permisos" as M3 {
+  RF-10 => Asignar a cada cuenta un rol: Administrador o Usuario [Admin]
+  RF-11 => Administrador: acceso total (CRUD y Django Admin) [Sistema]
+  RF-12 => Usuario: solo lectura de los tinacos de los que es responsable [Sistema]
+}
+
+map "4. Monitoreo de calidad del agua" as M4 {
+  RF-13 => Dashboard con total de tinacos, cuántos son bebibles y cuántos no [Ambos]
+  RF-14 => Ficha del tinaco: pH actual, escala 0-14, % de llenado, ubicación e historial [Ambos]
+  RF-15 => Clasificar el agua: pH bajo 6,5 = ácida; pH sobre 8,5 = alcalina; entre ambos = bebible [Sistema]
+  RF-16 => Mostrar un mensaje de aptitud para consumo humano según el pH [Sistema]
+}
+
+map "5. Gestión de usuarios" as M5 {
+  RF-17 => Listar las cuentas con su rol [Admin]
+  RF-18 => Crear cuenta con contraseña validada y guardada cifrada (hash) [Admin]
+  RF-19 => Editar cuenta; la contraseña vacía conserva la anterior [Admin]
+  RF-20 => Eliminar cuenta con confirmación; impedirlo si es la propia o si tiene tinacos [Admin]
+  RF-21 => Reasignar tinacos de otros usuarios a una cuenta [Admin]
+}
+
+map "6. Gestión de tinacos" as M6 {
+  RF-22 => Registrar tinaco: nombre, capacidad (1 a 1.000.000 L) y responsable [Admin]
+  RF-23 => Editar nombre, capacidad o responsable de un tinaco [Admin]
+  RF-24 => Eliminar tinaco con confirmación, borrando en cascada mediciones y ubicación [Admin]
+}
+
+map "7. Gestión de mediciones" as M7 {
+  RF-25 => Registrar medición: pH (0 a 14), litros de agua y fecha/hora [Admin]
+  RF-26 => Rechazar una medición con más agua que la capacidad del tinaco [Sistema]
+  RF-27 => Editar y eliminar mediciones (con confirmación) [Admin]
+}
+
+map "8. Gestión de ubicaciones" as M8 {
+  RF-28 => Registrar la dirección del tinaco: región, ciudad, comuna, calle y número > 0 [Admin]
+  RF-29 => Editar y eliminar la ubicación (con confirmación) [Admin]
+}
+
+map "9. Panel Django Admin" as M9 {
+  RF-30 => Panel /admin/ accesible solo para el rol Administrador [Admin]
+  RF-31 => Búsqueda y filtros: usuarios por rol, tinacos por responsable, ubicaciones por región/ciudad/comuna [Admin]
+  RF-32 => Filtro de mediciones por estado del agua (bebible / ácida / alcalina) y por fecha [Admin]
+  RF-33 => Editar mediciones y ubicación dentro de la ficha del tinaco (inlines) [Admin]
+}
+
+M1 -[hidden]-> M2
+M2 -[hidden]-> M3
+M3 -[hidden]-> M4
+M4 -[hidden]-> M5
+M5 -[hidden]-> M6
+M6 -[hidden]-> M7
+M7 -[hidden]-> M8
+M8 -[hidden]-> M9
+@enduml

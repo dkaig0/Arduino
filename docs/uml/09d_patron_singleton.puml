@@ -1,0 +1,90 @@
+@startuml 09d_patron_singleton
+' ============================================================
+' AquaVida - Patrón Singleton
+' Django crea una única instancia de AdminSite (admin.site) para
+' todo el proyecto: Agua/admin.py la configura y registra en ella
+' los ModelAdmin, y miproyecto/urls.py publica sus rutas.
+' La caché del bloqueo (django.core.cache.cache) es también un
+' punto de acceso único a una sola caché por proceso.
+' ============================================================
+title Patrón Singleton: panel de administración y caché del bloqueo
+
+set separator none
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+  ArrowColor #2E6F9E
+}
+skinparam NoteBackgroundColor #FFFDF2
+skinparam NoteBorderColor #C9A227
+hide empty members
+
+package "Ejemplo 1: el panel Django Admin" {
+  class AdminSite <<Singleton>> #EEEEEE {
+    + {static} site : AdminSite
+    + site_header : str
+    + site_title : str
+    + index_title : str
+    + login_form : Form
+    - _registry : dict
+    + register(modelo, clase_admin)
+    + unregister(modelo)
+    + urls
+  }
+
+  class "Agua/admin.py" as AdminPy <<módulo>> {
+    site_header = "AquaVida · Administración"
+    login_form = IngresoAdminForm
+    unregister(Group)
+    @admin.register(...) x 5
+  }
+
+  class "miproyecto/urls.py" as Urls <<módulo>> {
+    path("admin/", admin.site.urls)
+  }
+
+  class IngresoAdminForm
+  abstract class ModelAdmin #EEEEEE
+  class "RolAdmin, UsuarioAdmin, TinacoAdmin,\nMedicionAdmin, UbicacionAdmin" as Admins
+
+  AdminPy ..> AdminSite : configura y registra\n(admin.site)
+  Urls ..> AdminSite : publica sus rutas
+  AdminSite --> "1" IngresoAdminForm : login_form
+  AdminSite o--> "5" ModelAdmin : _registry
+  ModelAdmin <|-- Admins
+}
+
+package "Ejemplo 2: la caché del bloqueo" {
+  class "cache (django.core.cache)" as Cache <<Singleton>> #EEEEEE {
+    + get(clave, defecto)
+    + set(clave, valor, timeout)
+    + delete(clave)
+  }
+  class "bloqueo" as Bloqueo <<módulo>> {
+    + segundos_restantes(identificador) : int
+    + registrar_fallo(identificador)
+    + limpiar(identificador)
+  }
+  Bloqueo ..> Cache : intentos y bloqueos
+}
+
+note right of AdminSite
+  django.contrib.admin.sites crea
+  site = DefaultAdminSite()
+  una sola vez. Todo el proyecto
+  usa esa misma instancia.
+end note
+
+note bottom of Cache
+  Una sola caché LocMemCache por proceso:
+  los intentos de una cuenta se cuentan en un
+  único lugar, vengan del login del sitio o del Admin.
+end note
+
+legend bottom
+  En gris: clases de Django. En blanco: código del proyecto (Agua).
+endlegend
+@enduml

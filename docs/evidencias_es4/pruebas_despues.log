@@ -1,0 +1,46 @@
+AquaVida - plan de pruebas - fase: despues - 2026-11-30 00:58:51
+Base: bd en 127.0.0.1 (mysql)
+[2026-11-30 00:58:53] F-01  Aprobada     907 ms | Ingreso con nombre de usuario | obtenido: 302 → /
+[2026-11-30 00:58:54] F-02  Aprobada     636 ms | Ingreso con correo | obtenido: 302 → /
+[2026-11-30 00:58:55] F-03  Aprobada     727 ms | Contraseña incorrecta informa intentos restantes | obtenido: 200, mensaje con intentos: sí
+[2026-11-30 00:58:56] F-04  Aprobada    1281 ms | «Mantener sesión iniciada» | obtenido: sin casilla: expira al cerrar=True; con casilla: 7 días
+[2026-11-30 00:58:56] F-05  Aprobada      14 ms | Cerrar sesión solo por POST | obtenido: GET 405; POST 302 → /login/
+[2026-11-30 00:58:56] F-06  Aprobada      75 ms | Dashboard del Administrador muestra todos los tinacos | obtenido: 200; total mostrado 5 de 5
+[2026-11-30 00:58:56] F-07  Aprobada      16 ms | Dashboard del Usuario muestra solo sus tinacos | obtenido: 200; tinacos: ['Prueba A']
+[2026-11-30 00:58:56] F-08  Aprobada      31 ms | Ficha clasifica el agua ácida | obtenido: 200; clasificación correcta: sí
+[2026-11-30 00:58:56] F-09  Aprobada     113 ms | Crear tinaco | obtenido: 302; guardado: True
+[2026-11-30 00:58:56] F-10  Aprobada      35 ms | Rechazar tinaco con capacidad 0 | obtenido: 200; mensaje mostrado: sí
+[2026-11-30 00:58:56] F-11  Aprobada      18 ms | Registrar medición válida | obtenido: 302; mediciones 1 → 2
+[2026-11-30 00:58:56] F-12  Aprobada      24 ms | Rechazar más agua que la capacidad | obtenido: 200; mensaje mostrado: sí
+[2026-11-30 00:58:56] F-13  Aprobada      24 ms | Rechazar pH fuera de la escala | obtenido: 200; mensaje mostrado: sí
+[2026-11-30 00:58:56] F-14  Aprobada      28 ms | Rechazar contraseña débil al crear cuenta | obtenido: 200; cuenta creada: False
+[2026-11-30 00:58:58] F-15  Aprobada    1301 ms | Crear cuenta y luego ingresar con ella | obtenido: crear 302; ingresar 302
+[2026-11-30 00:58:58] F-16  Aprobada      35 ms | Impedir eliminar cuenta con tinacos | obtenido: 200; cuenta conservada: True
+[2026-11-30 00:58:58] F-17  Aprobada      16 ms | Reasignar tinaco a otra cuenta | obtenido: 302; responsable: p_otro
+[2026-11-30 00:58:58] F-18  Aprobada      22 ms | Rechazar número de dirección 0 | obtenido: 200; mensaje mostrado: sí
+[2026-11-30 00:58:58] F-19  Aprobada      17 ms | Eliminar tinaco borra mediciones y ubicación | obtenido: 302; mediciones 0, ubicaciones 0
+[2026-11-30 00:58:58] F-20  Aprobada     127 ms | Filtro de potabilidad en Django Admin | obtenido: 200; 4 mediciones, todas ácidas: True
+[2026-11-30 00:58:59] F-21  Aprobada     635 ms | Cookies aceptadas: se crea «ultimo_ingreso» firmada | obtenido: consentimiento=aceptadas; ultimo_ingreso creada: True
+[2026-11-30 00:58:59] F-22  Aprobada     824 ms | Cookies rechazadas: no se crea la cookie opcional | obtenido: 302; ultimo_ingreso creada: False
+[2026-11-30 00:59:00] S-01  Aprobada     670 ms | Inyección SQL en el login | obtenido: 200; sesión iniciada: False
+[2026-11-30 00:59:00] S-02  Aprobada      44 ms | Inyección SQL en la búsqueda del Admin | obtenido: 200; resultados: 0
+[2026-11-30 00:59:02] S-03  Aprobada    1924 ms | Bloqueo por fuerza bruta | obtenido: 200; bloqueada: True
+[2026-11-30 00:59:03] S-04  Aprobada    1381 ms | Sin enumeración de cuentas | obtenido: iguales: True
+[2026-11-30 00:59:03] S-05  Aprobada       2 ms | Página protegida sin sesión | obtenido: 302 → /login/?next=/
+[2026-11-30 00:59:03] S-06  Aprobada      38 ms | Escalada vertical de privilegios | obtenido: [403, 403, 403]
+[2026-11-30 00:59:03] S-07  Aprobada      19 ms | Acceso a tinaco ajeno (IDOR) | obtenido: 404
+[2026-11-30 00:59:03] S-08  Aprobada      12 ms | Django Admin para cuenta sin rol Administrador | obtenido: 302 → /admin/login/?next=/admin/
+[2026-11-30 00:59:03] S-09  Aprobada      14 ms | Protección CSRF | obtenido: 403; creado: False
+[2026-11-30 00:59:04] S-10  Aprobada     631 ms | Redirección abierta tras el login | obtenido: 302 → /
+[2026-11-30 00:59:04] S-11  Aprobada      30 ms | XSS almacenado en el nombre del tinaco | obtenido: escapado: True; etiqueta cruda: False
+[2026-11-30 00:59:05] S-12  Aprobada     613 ms | Cookie firmada alterada | obtenido: ingreso_anterior en sesión: None
+[2026-11-30 00:59:05] S-13  Aprobada     726 ms | Fijación de sesión | obtenido: cambió: True
+[2026-11-30 00:59:06] S-14  Aprobada     613 ms | Cabeceras y cookies seguras | obtenido: todo presente
+[2026-11-30 00:59:06] S-15  Aprobada      26 ms | Contraseña parecida al nombre de usuario | obtenido: 200; cuenta creada: False
+[2026-11-30 00:59:07] S-16  Aprobada     645 ms | Registro de ingresos fallidos | obtenido: WARNING Ingreso fallido: usuario='p_usuario' ip=127.0.0.1
+[2026-11-30 00:59:09] S-17  Aprobada    1843 ms | Registro del bloqueo de una cuenta | obtenido: WARNING Cuenta bloqueada 60 segundos tras 3 intentos fallidos: usuario='p_usuario'
+[2026-11-30 00:59:09] S-18  Aprobada       1 ms | Contraseñas cifradas en la base | obtenido: pbkdf2_sha256$1500000$…
+[2026-11-30 00:59:10] S-19  Aprobada    1514 ms | Chequeo de despliegue en modo producción | obtenido: System check identified no issues (0 silenced).
+[2026-11-30 00:59:10] R-01  Aprobada     258 ms | Las consultas del dashboard no crecen con los tinacos | obtenido: 5 consultas con 5 tinacos; 5 con 5 más
+Resumen: 42 de 42 aprobadas; 22 funcionales, 19 de seguridad, 1 de rendimiento.
+Datos de prueba deshechos (rollback): la base queda como estaba.

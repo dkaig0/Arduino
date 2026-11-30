@@ -1,0 +1,81 @@
+@startuml 01_casos_de_uso
+' ============================================================
+' AquaVida - Diagrama de casos de uso
+' El Administrador hereda todos los casos de uso del Usuario
+' y además tiene los de gestión (CRUD) y el panel Django Admin.
+' ============================================================
+title AquaVida - Diagrama de casos de uso
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam packageStyle rectangle
+skinparam usecase {
+  BackgroundColor #EAF4FB
+  BorderColor #2E6F9E
+}
+skinparam actorBorderColor #2E6F9E
+left to right direction
+
+actor "Usuario" as U
+actor "Administrador" as A
+' Generalización: el Administrador puede hacer todo lo del Usuario.
+U <|- A
+
+rectangle "Sistema AquaVida" {
+
+  package "Acceso" {
+    usecase "Iniciar sesión" as UC01
+    usecase "Validar credenciales\n(nombre o correo)" as UC02
+    usecase "Bloquear cuenta\n(3 intentos fallidos)" as UC03
+    usecase "Mantener sesión iniciada" as UC04
+    usecase "Cerrar sesión" as UC05
+    usecase "Gestionar consentimiento\nde cookies" as UC06
+  }
+
+  package "Monitoreo" {
+    usecase "Ver dashboard\nde tinacos" as UC07
+    usecase "Ver ficha e historial\nde un tinaco" as UC08
+    usecase "Clasificar potabilidad\ndel agua (pH)" as UC09
+    usecase "Mostrar último ingreso\n(solo si aceptó cookies)" as UC10
+  }
+
+  package "Gestión (solo Administrador)" {
+    usecase "Gestionar usuarios\n(crear / editar / eliminar)" as UC11
+    usecase "Asignar tinacos\na un usuario" as UC12
+    usecase "Gestionar tinacos\n(crear / editar / eliminar)" as UC13
+    usecase "Gestionar mediciones\n(registrar / editar / eliminar)" as UC14
+    usecase "Validar agua ≤ capacidad\ny pH entre 0 y 14" as UC15
+    usecase "Gestionar ubicaciones\n(registrar / editar / eliminar)" as UC16
+    usecase "Administrar en Django Admin\n(búsqueda y filtros)" as UC17
+  }
+}
+
+' --- Casos de uso del Usuario (y por herencia del Administrador) ---
+U -- UC01
+U -- UC05
+U -- UC06
+U -- UC07
+U -- UC08
+
+' --- Casos de uso exclusivos del Administrador ---
+A -- UC11
+A -- UC13
+A -- UC14
+A -- UC16
+A -- UC17
+
+' --- Relaciones include / extend ---
+UC01 ..> UC02 : <<include>>
+UC01 <.. UC03 : <<extend>>
+UC01 <.. UC04 : <<extend>>
+UC07 ..> UC09 : <<include>>
+UC08 ..> UC09 : <<include>>
+UC07 <.. UC10 : <<extend>>
+UC11 <.. UC12 : <<extend>>
+UC14 ..> UC15 : <<include>>
+
+legend right
+  El Usuario solo ve los tinacos de los que es responsable;
+  el Administrador ve todos y además puede gestionarlos.
+endlegend
+@enduml

@@ -1,0 +1,132 @@
+@startuml 03_objetos
+' ============================================================
+' AquaVida - Diagrama de objetos
+' Instantánea de la base "bd" con los datos de ejemplo de
+' bd_tinacos.sql. Por tinaco se muestra solo la última medición.
+' ============================================================
+title AquaVida - Diagrama de objetos (datos de ejemplo)
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam object {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+  ArrowColor #2E6F9E
+}
+
+' --- Roles ---
+object "rolAdmin : Rol" as rolAdmin {
+  id_rol = 1
+  rol = "Administrador"
+}
+object "rolUsuario : Rol" as rolUsuario {
+  id_rol = 2
+  rol = "Usuario"
+}
+
+' --- Usuarios ---
+object "demo : Usuario" as demo {
+  id_usuario = 2026-08-01 09:00:00
+  nombre_usuario = "demo"
+  email_usuario = "demo@aquavida.cl"
+  password = "pbkdf2_sha256$..."
+}
+object "user : Usuario" as user {
+  id_usuario = 2026-08-02 10:30:00
+  nombre_usuario = "user"
+  email_usuario = "user@aquavida.cl"
+  password = "pbkdf2_sha256$..."
+}
+
+' --- Tinacos ---
+object "norte : Tinaco" as norte {
+  id_tinaco = 2026-08-01 09:15:00
+  nombre_tinaco = "Tinaco Norte"
+  capacidad_tinaco = 1100
+}
+object "sur : Tinaco" as sur {
+  id_tinaco = 2026-08-03 11:40:00
+  nombre_tinaco = "Tinaco Sur"
+  capacidad_tinaco = 750
+}
+object "comedor : Tinaco" as comedor {
+  id_tinaco = 2026-08-05 16:20:00
+  nombre_tinaco = "Tinaco Comedor"
+  capacidad_tinaco = 1500
+}
+
+' --- Ubicaciones ---
+object "ubNorte : Ubicacion" as ubNorte {
+  region = "Metropolitana de Santiago"
+  ciudad = "Santiago"
+  comuna = "Providencia"
+  calle = "Av. Los Leones"
+  numero = 1250
+}
+object "ubSur : Ubicacion" as ubSur {
+  region = "Metropolitana de Santiago"
+  ciudad = "Santiago"
+  comuna = "La Florida"
+  calle = "Av. Vicuña Mackenna"
+  numero = 7110
+}
+object "ubComedor : Ubicacion" as ubComedor {
+  region = "Metropolitana de Santiago"
+  ciudad = "Santiago"
+  comuna = "Maipú"
+  calle = "Av. Pajaritos"
+  numero = 2455
+}
+
+' --- Última medición de cada tinaco ---
+object "m1 : Medicion" as m1 {
+  fecha_medicion = 2026-09-16 08:15
+  ph_medicion = 7.20
+  agua_medicion = 870.00
+  .. calculado ..
+  estado() = "Bebible"
+  porcentaje_llenado() = 79
+}
+object "m2 : Medicion" as m2 {
+  fecha_medicion = 2026-09-16 08:10
+  ph_medicion = 5.80
+  agua_medicion = 590.00
+  .. calculado ..
+  estado() = "No bebible (ácida)"
+  porcentaje_llenado() = 78
+}
+object "m3 : Medicion" as m3 {
+  fecha_medicion = 2026-09-16 08:05
+  ph_medicion = 8.90
+  agua_medicion = 1050.00
+  .. calculado ..
+  estado() = "No bebible (alcalina)"
+  porcentaje_llenado() = 70
+}
+
+' --- Enlaces (claves foráneas) ---
+demo --> rolAdmin : rol
+user --> rolUsuario : rol
+
+norte --> demo : usuario
+comedor --> demo : usuario
+sur --> user : usuario
+
+ubNorte --> norte : tinaco
+ubSur --> sur : tinaco
+ubComedor --> comedor : tinaco
+
+m1 --> norte : tinaco
+m2 --> sur : tinaco
+m3 --> comedor : tinaco
+
+note bottom of user
+  Rol Usuario: en el dashboard
+  solo ve "Tinaco Sur".
+end note
+
+note bottom of demo
+  Rol Administrador: ve los 3 tinacos
+  y puede entrar a /admin/.
+end note
+@enduml

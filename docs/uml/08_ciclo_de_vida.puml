@@ -1,0 +1,52 @@
+@startuml 08_ciclo_de_vida
+' ============================================================
+' AquaVida - Ciclo de vida de desarrollo
+' Iterativo e incremental, con el flujo de trabajo de Kanban.
+' Los incrementos corresponden a los commits del repositorio.
+' ============================================================
+title AquaVida - Ciclo de vida iterativo e incremental con Kanban
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ActivityBackgroundColor #EAF4FB
+skinparam ActivityBorderColor #2E6F9E
+skinparam ActivityDiamondBackgroundColor #FFF8E1
+skinparam ActivityDiamondBorderColor #C9A227
+skinparam NoteBackgroundColor #FFFDF2
+skinparam NoteBorderColor #C9A227
+
+start
+:Análisis inicial con el cliente simulado
+(entrevista, historias de usuario,
+prototipo y backlog de tarjetas);
+repeat
+  :Tomar la tarjeta de mayor prioridad
+  de "Pendiente" (respetando el límite WIP);
+  repeat
+    :Diseño
+    (modelo de datos, pantallas, UML);
+    :Implementación
+    (Django + MariaDB);
+    :Verificación
+    (manage.py check, validaciones,
+    revisión del otro integrante);
+  repeat while (¿Cumple la Definición\nde Terminado?) is (no) not (sí)
+  :Integrar en la rama main
+  (commit del incremento);
+  :Revisar el incremento
+  con el cliente simulado;
+  note right
+    Incrementos entregados (historial de Git):
+    1. 02-09-2026  Prototipo en Django + SQLite
+    2. 30-09-2026  Migración a MariaDB (XAMPP)
+    3. 14-10-2026  Roles y CRUD del administrador
+    4. 13-11-2026  Autenticación, Django Admin,
+                   sesiones, cookies y seguridad
+    5. 16-11-2026  Diagramas UML e informe técnico
+  end note
+repeat while (¿Quedan tarjetas\nen el backlog?) is (sí) not (no)
+:Validación final y documentación
+(diagramas UML, informe técnico);
+:Entrega del proyecto;
+stop
+@enduml

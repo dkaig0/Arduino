@@ -1,0 +1,99 @@
+@startuml 04b_secuencia_registrar_medicion
+' ============================================================
+' AquaVida - Diagrama de secuencia: Registrar medición
+' Muestra la verificación de sesión y permisos (requiere_permiso),
+' la validación del formulario y la clasificación del pH.
+' ============================================================
+title AquaVida - Secuencia: Registrar medición de pH
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam ParticipantBorderColor #2E6F9E
+skinparam ParticipantBackgroundColor #EAF4FB
+skinparam SequenceLifeLineBorderColor #2E6F9E
+autonumber
+
+actor "Administrador" as A
+participant "Navegador" as N
+
+box "Servidor Django" #F5F9FC
+  participant "Middleware\n(Session + Auth + CSRF)" as MW
+  participant "requiere_permiso\n(login_required +\npermission_required)" as RP
+  participant "views.medicion_nueva" as V
+  participant "MedicionForm" as F
+  participant "Medicion" as M
+end box
+
+database "MariaDB\n(bd)" as DB
+
+== Abrir el formulario ==
+A -> N : En la ficha del tinaco pulsa\n"Registrar medición"
+N -> MW : GET /tinaco/{id}/medicion/nueva/\nCookie: sessionid
+activate MW
+MW -> DB : SELECT django_session
+MW -> DB : get_user(): SELECT usuario JOIN rol
+MW -> RP : request.user
+activate RP
+
+alt sin sesión iniciada
+  RP --> N : 302 /login/?next=/tinaco/{id}/medicion/nueva/
+else la cuenta no tiene "Agua.add_medicion" (rol Usuario)
+  RP --> N : 403 Prohibido (403.html)
+else rol Administrador
+  RP -> V : medicion_nueva(request, tinaco_id)
+  activate V
+  V -> DB : get_object_or_404(Tinaco, pk = tinaco_id)
+  DB --> V : tinaco
+  V -> F : MedicionForm(tinaco = tinaco)
+  V --> N : 200 formulario.html\n("El tinaco almacena hasta N litros")
+  deactivate V
+end
+deactivate RP
+deactivate MW
+
+== Enviar la medición ==
+A -> N : Ingresa pH, litros de agua y fecha/hora
+N -> MW : POST /tinaco/{id}/medicion/nueva/\n(csrf_token, ph_medicion, agua_medicion, fecha_medicion)
+activate MW
+MW -> MW : Verifica token CSRF
+MW -> RP : request.user
+RP -> V : medicion_nueva(request, tinaco_id)
+activate V
+V -> DB : get_object_or_404(Tinaco, pk = tinaco_id)
+V -> F : MedicionForm(request.POST, tinaco = tinaco)
+V -> F : is_valid()
+activate F
+F -> F : pH entre 0 y 14\nagua ≥ 0
+F -> F : clean_agua_medicion():\nagua ≤ tinaco.capacidad_tinaco
+
+alt datos inválidos
+  F --> V : False (errores por campo)
+  V --> N : 200 formulario.html con los errores
+else datos válidos
+  F --> V : True
+  deactivate F
+  V -> F : save(commit = False)
+  F --> V : medicion (sin guardar)
+  V -> M : medicion.tinaco = tinaco
+  V -> M : save()
+  M -> DB : INSERT INTO medicion (...)
+  V -> V : messages.success("Medición registrada.")
+  V --> N : 302 /tinaco/{id}/
+  deactivate V
+
+  note over N, V : El navegador sigue la redirección
+  N -> V : GET /tinaco/{id}/ → views.detalle_tinaco\n(pasa por middleware y permiso view_tinaco)
+  activate V
+  V -> DB : SELECT ultima medición del tinaco
+  V -> M : estado()
+  M -> M : clasificar_ph(ph)
+  M --> V : "Bebible" / "No bebible (ácida)" / "No bebible (alcalina)"
+  V -> M : porcentaje_llenado(), posicion_escala()
+  V --> N : 200 detalle.html (escala de pH, mensaje e historial)
+  deactivate V
+end
+deactivate MW
+N -> A : Muestra la ficha actualizada
+@enduml

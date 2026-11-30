@@ -1,0 +1,79 @@
+@startuml 09a_patron_strategy
+' ============================================================
+' AquaVida - Patrón Strategy
+' authenticate() de Django usa la estrategia de autenticación
+' configurada en AUTHENTICATION_BACKENDS (settings.py).
+' Agua/backends.py define la estrategia concreta del proyecto.
+' ============================================================
+title Patrón Strategy: estrategias de autenticación
+
+set separator none
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+  ArrowColor #2E6F9E
+}
+skinparam NoteBackgroundColor #FFFDF2
+skinparam NoteBorderColor #C9A227
+hide empty members
+
+class "django.contrib.auth" as Contexto <<Contexto>> #EEEEEE {
+  + authenticate(request, **credenciales) : Usuario
+  + login(request, usuario)
+}
+
+abstract class BaseBackend <<Estrategia>> #EEEEEE {
+  + {abstract} authenticate(request, **credenciales)
+  + get_user(user_id)
+}
+
+class ModelBackend <<Estrategia concreta>> #EEEEEE {
+  + authenticate(request, username, password)
+  + get_user(user_id)
+  + user_can_authenticate(usuario) : bool
+}
+
+class NombreOCorreoBackend <<Estrategia concreta>> {
+  + authenticate(request, username, password) : Usuario
+  + get_user(user_id) : Usuario
+}
+
+class "bloqueo" as Bloqueo <<módulo>> {
+  + segundos_restantes(identificador) : int
+  + registrar_fallo(identificador)
+  + limpiar(identificador)
+}
+
+class Usuario {
+  - nombre_usuario : str
+  - email_usuario : str
+  + check_password(clave) : bool
+}
+
+class IngresoForm <<Cliente>>
+class IngresoAdminForm <<Cliente>>
+
+IngresoForm ..> Contexto : authenticate()
+IngresoAdminForm ..> Contexto : authenticate()
+Contexto o--> "1..*" BaseBackend : AUTHENTICATION_BACKENDS
+BaseBackend <|-- ModelBackend
+ModelBackend <|-- NombreOCorreoBackend
+NombreOCorreoBackend ..> Usuario : busca por\nnombre o correo
+NombreOCorreoBackend ..> Bloqueo : cuenta intentos\ny bloquea
+
+note right of Contexto
+  settings.py:
+  AUTHENTICATION_BACKENDS = [
+    "Agua.backends.NombreOCorreoBackend"
+  ]
+  El login de la aplicación y el de Django Admin
+  usan la misma estrategia sin conocer su código.
+end note
+
+legend bottom
+  En gris: clases de Django. En blanco: clases del proyecto (Agua).
+endlegend
+@enduml

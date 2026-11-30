@@ -29,6 +29,9 @@ from django.contrib.auth import update_session_auth_hash
 # Decoradores nativos que protegen las vistas.
 from django.contrib.auth.decorators import login_required, permission_required
 
+# Prefetch indica cómo precargar una relación (aquí, las ubicaciones en orden).
+from django.db.models import Prefetch
+
 # get_object_or_404 busca un registro y muestra error 404 si no existe.
 # redirect manda al navegador a otra dirección; render arma una página con un template.
 from django.shortcuts import get_object_or_404, redirect, render
@@ -100,11 +103,19 @@ def requiere_permiso(permiso):
 
 def tinacos_visibles(usuario):
     """El administrador ve todos los tinacos; el resto solo los suyos."""
+    # select_related trae al responsable en la misma consulta.
+    # prefetch_related trae en una consulta las mediciones de TODOS los tinacos y en
+    # otra todas sus ubicaciones. Antes se hacían dos consultas por cada tinaco
+    # (problema "N+1"): con 100 tinacos eran más de 200 consultas por página.
+    consulta = Tinaco.objects.select_related("usuario").prefetch_related(
+        "mediciones",
+        Prefetch("ubicaciones", queryset=Ubicacion.objects.order_by("id_ubicacion")),
+    )
     # El administrador tiene acceso completo.
     if usuario.es_admin():
-        return Tinaco.objects.select_related("usuario").all()
+        return consulta.all()
     # Una cuenta normal solo ve los tinacos donde figura como responsable.
-    return usuario.tinacos.select_related("usuario").all()
+    return consulta.filter(usuario=usuario)
 
 
 def contexto_base(request, seccion=""):
@@ -117,6 +128,7 @@ def contexto_base(request, seccion=""):
     # Se recorre cada tinaco que esta cuenta tiene permitido ver.
     for tinaco in tinacos_visibles(usuario):
         # Se le agrega su última medición, para pintar el punto verde o rojo.
+        # (Ya viene precargada: no hace una consulta nueva por cada tinaco).
         tinaco.medicion = tinaco.ultima_medicion()
         # Y su dirección, para mostrarla en las tarjetas.
         tinaco.lugar = tinaco.ubicacion()

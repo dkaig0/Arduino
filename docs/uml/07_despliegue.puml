@@ -1,0 +1,73 @@
+@startuml 07_despliegue
+' ============================================================
+' AquaVida - Diagrama de despliegue
+' Entorno actual: todo corre en un PC con Windows 11 y XAMPP
+' (servidor de desarrollo de Django en el puerto 8000).
+' ============================================================
+title AquaVida - Diagrama de despliegue
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #F5F9FC
+  BorderColor #2E6F9E
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+}
+skinparam ArrowColor #2E6F9E
+
+node "Equipo del usuario\n<<device>>" as Cliente {
+  node "Navegador web\n<<execution environment>>" as Nav {
+    artifact "Páginas HTML + estilos.css" as Html
+    artifact "Cookies:\nsessionid, csrftoken,\nconsentimiento_cookies,\nultimo_ingreso (firmada)" as Cookies
+  }
+}
+
+node "Servidor: PC Windows 11\n<<device>>" as Servidor {
+
+  node "Python 3.14 (.venv)\n<<execution environment>>" as Py {
+    node "Django 6.1 - manage.py runserver\n127.0.0.1:8000" as Django {
+      artifact "miproyecto\n(settings, urls, wsgi,\nmariadb_xampp)" as ArtProyecto
+      artifact "Aplicación Agua\n(models, views, forms,\nbackends, bloqueo, admin,\ntemplates, static)" as ArtAgua
+      artifact "LocMemCache\n(contadores de intentos\ny bloqueos)" as ArtCache
+    }
+    artifact "requirements.txt\nDjango 6.1, mysqlclient 2.3.0,\nasgiref, sqlparse, tzdata" as ArtReq
+  }
+
+  node "XAMPP\n<<execution environment>>" as Xampp {
+    node "MariaDB 10.4.32\n127.0.0.1:3306" as Maria {
+      database "bd" as BD {
+        artifact "rol, usuario, tinaco,\nmedicion, ubicacion" as ArtTablas
+        artifact "tablas de Django\n(django_session,\nauth_permission, ...)" as ArtDjango
+      }
+    }
+    node "Apache + phpMyAdmin" as Pma
+    artifact "bd_tinacos.sql\n(script de creación\ny datos de ejemplo)" as ArtSql
+  }
+}
+
+node "Tinaco monitoreado\n<<device>>" as Tinaco {
+  node "Arduino UNO\n<<embedded device>>" as Arduino {
+    artifact "Sonda de pH" as Sonda
+  }
+}
+
+' --- Comunicaciones ---
+Nav -- Django : HTTP\n(GET / POST + token CSRF)
+Django -- Maria : SQL / TCP 3306\n(mysqlclient)
+Pma -- Maria : SQL
+ArtSql ..> BD : <<crea>>
+Arduino ..> Django : lecturas de pH\n(ver nota)
+
+note bottom of Arduino
+  En esta versión no hay un endpoint de ingesta automática:
+  las lecturas de la sonda se registran desde el formulario
+  "Registrar medición" o desde Django Admin.
+end note
+legend bottom right
+  En el entorno actual el cliente y el servidor son el mismo PC:
+  Django escucha en 127.0.0.1 y ALLOWED_HOSTS = localhost, 127.0.0.1.
+endlegend
+@enduml

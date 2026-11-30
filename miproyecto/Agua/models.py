@@ -257,6 +257,7 @@ class Tinaco(models.Model):
     def ultima_medicion(self):
         """Entrega la medición más reciente del tinaco, o None si no tiene ninguna."""
         # mediciones ya viene ordenado de la más nueva a la más antigua.
+        # Si se precargaron con prefetch_related, first() las toma de memoria sin consultar.
         return self.mediciones.first()
 
     def ubicacion(self):

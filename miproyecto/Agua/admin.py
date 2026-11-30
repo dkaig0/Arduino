@@ -229,6 +229,11 @@ class TinacoAdmin(admin.ModelAdmin):
     # Ubicación y mediciones se editan dentro del formulario del tinaco.
     inlines = [UbicacionInline, MedicionInline]
 
+    def get_queryset(self, request):
+        """Precarga las mediciones de todos los tinacos de la página en una sola consulta."""
+        # Sin esto, ph_actual y agua_bebible consultaban la base dos veces por cada fila.
+        return super().get_queryset(request).prefetch_related("mediciones")
+
     @admin.display(description="pH actual")
     def ph_actual(self, tinaco):
         medicion = tinaco.ultima_medicion()
