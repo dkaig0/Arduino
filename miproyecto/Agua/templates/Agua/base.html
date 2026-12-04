@@ -1,10 +1,12 @@
 {# Plantilla base: el marco que comparten todas las páginas (barra lateral y avisos). #}
 {# Las demás plantillas la extienden y solo rellenan el bloque "contenido". #}
 
-{# load static habilita la etiqueta {% static %} para enlazar la hoja de estilos. #}
-{% load static %}
+{# static enlaza la hoja de estilos; i18n trae las etiquetas de traducción ({% translate %}). #}
+{% load static i18n %}
+{# Código del idioma activo ("es" o "en"), para el atributo lang de la página. #}
+{% get_current_language as idioma_actual %}
 <!doctype html>
-<html lang="es">
+<html lang="{{ idioma_actual }}">
 <head>
   {# Codificación que permite tildes y ñ. #}
   <meta charset="utf-8">
@@ -24,18 +26,18 @@
     <div>
       {# Nombre del sistema. #}
       <div class="brand-name">AquaVida</div>
-      <div class="brand-sub">Monitoreo de agua potable</div>
+      <div class="brand-sub">{% translate "Monitoreo de agua potable" %}</div>
     </div>
 
-    <div class="nav-label">Navegación</div>
+    <div class="nav-label">{% translate "Navegación" %}</div>
     {# Enlace al dashboard. La clase "active" lo resalta cuando se está en esa sección. #}
-    <a class="nav-item {% if seccion == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+    <a class="nav-item {% if seccion == 'dashboard' %}active{% endif %}" href="{% url 'dashboard' %}">{% translate "Dashboard" %}</a>
     {# La sección de usuarios solo se muestra al administrador. #}
     {% if es_admin %}
-      <a class="nav-item {% if seccion == 'usuarios' %}active{% endif %}" href="{% url 'usuarios' %}">Usuarios</a>
+      <a class="nav-item {% if seccion == 'usuarios' %}active{% endif %}" href="{% url 'usuarios' %}">{% translate "Usuarios" %}</a>
     {% endif %}
 
-    <div class="nav-label">Tinacos</div>
+    <div class="nav-label">{% translate "Tinacos" %}</div>
     {# Recorre los tinacos que esta cuenta puede ver y arma un enlace para cada uno. #}
     {% for t in tinacos_menu %}
       <a class="nav-item {% if tinaco.id_tinaco == t.id_tinaco %}active{% endif %}" href="{% url 'detalle_tinaco' t.id_tinaco %}">
@@ -49,7 +51,7 @@
     {% endfor %}
     {# Solo el administrador puede crear tinacos. #}
     {% if es_admin %}
-      <a class="nav-item nav-nuevo" href="{% url 'tinaco_nuevo' %}">+ Nuevo tinaco</a>
+      <a class="nav-item nav-nuevo" href="{% url 'tinaco_nuevo' %}">{% translate "+ Nuevo tinaco" %}</a>
     {% endif %}
 
     {# Espacio flexible que empuja lo siguiente hacia abajo. #}
@@ -57,14 +59,17 @@
 
     {# Recuadro del Objetivo de Desarrollo Sostenible que inspira el proyecto. #}
     <div class="ods-card">
-      <div class="ods-title">ODS 6</div>
-      <div class="ods-text">Agua limpia y saneamiento</div>
+      <div class="ods-title">{% translate "ODS 6" %}</div>
+      <div class="ods-text">{% translate "Agua limpia y saneamiento" %}</div>
     </div>
+
+    {# Selector de idioma ES / EN. #}
+    {% include "Agua/idioma.html" %}
 
     {# Quién está conectado, con su rol, y el enlace para cerrar sesión. #}
     <div class="sesion">
       <span>{{ usuario.nombre_usuario }} · {{ usuario.rol }}</span>
-      <a class="salir" href="{% url 'logout' %}">Salir</a>
+      <a class="salir" href="{% url 'logout' %}">{% translate "Salir" %}</a>
     </div>
     {# Tecnologías usadas, como referencia en la presentación. #}
     <div class="stack mono">Django · MariaDB · Arduino UNO</div>

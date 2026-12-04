@@ -31,6 +31,8 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     # Permite servir los archivos estáticos, como la hoja de estilos.
     'django.contrib.staticfiles',
+    # Django REST Framework: herramientas para construir la API.
+    'rest_framework',
     # La aplicación propia de este proyecto.
     'Agua',
 ]
@@ -41,6 +43,10 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     # Lee y escribe la cookie de sesión (quién inició sesión).
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Elige el idioma de cada visita: el que se eligió con el selector (cookie)
+    # o, si no hay, el que pide el navegador (header Accept-Language).
+    # Va después de la sesión y antes de CommonMiddleware, como pide la documentación de Django.
+    'django.middleware.locale.LocaleMiddleware',
     # Tareas comunes, como normalizar las direcciones.
     'django.middleware.common.CommonMiddleware',
     # Protege los formularios contra envíos desde otros sitios (token CSRF).
@@ -75,6 +81,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 # Deja disponibles los avisos para mostrarlos en base.html.
                 'django.contrib.messages.context_processors.messages',
+                # Deja disponibles el idioma actual y la lista de idiomas, para el selector.
+                'django.template.context_processors.i18n',
             ],
         },
     },
@@ -116,8 +124,18 @@ DATABASES = {
 # Idioma y zona horaria
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
 
-# Español de Chile: los mensajes de Django salen en español.
-LANGUAGE_CODE = 'es-cl'
+# Idioma por defecto: español. Se usa cuando la visita no eligió idioma
+# y su navegador no pide uno de los disponibles.
+LANGUAGE_CODE = 'es'
+
+# Idiomas entre los que se puede cambiar con el selector de la barra lateral.
+# Cada nombre va escrito en su propio idioma, para que cualquiera reconozca el suyo.
+# Las traducciones al inglés están en Agua/locale/en/LC_MESSAGES/django.po
+# (y su versión compilada django.mo, que es la que lee Django).
+LANGUAGES = [
+    ('es', 'Español'),
+    ('en', 'English'),
+]
 
 # Zona horaria usada para mostrar y guardar las fechas.
 TIME_ZONE = 'America/Santiago'
@@ -145,3 +163,29 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Caché en memoria: guarda por un rato las respuestas de las APIs externas
+# (Nominatim y Open-Meteo) para no consultarlas en cada visita.
+CACHES = {
+    'default': {
+        'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+    }
+}
+
+# Configuración de Django REST Framework.
+REST_FRAMEWORK = {
+    # Cada petición a la API se identifica con un JWT en el header Authorization (Agua/autenticacion.py).
+    "DEFAULT_AUTHENTICATION_CLASSES": ["Agua.autenticacion.JWTAutenticacion"],
+    # Por defecto todo endpoint exige token, y crear/modificar/eliminar exige rol Administrador (Agua/permisos.py).
+    "DEFAULT_PERMISSION_CLASSES": ["Agua.permisos.AdministradorOSoloLectura"],
+    # Si no hay token, request.user queda en None en vez de un "usuario anónimo" de Django,
+    # porque los usuarios de este proyecto están en la tabla usuario y no en el sistema de Django.
+    "UNAUTHENTICATED_USER": None,
+}
+
+# Minutos que dura un JWT antes de vencer. Después hay que pedir uno nuevo en /api/token/.
+JWT_MINUTOS_VALIDEZ = 60
+
+# Las pruebas usan un runner propio que crea las tablas de los modelos managed = False
+# en la base de prueba (ver Agua/runner_pruebas.py).
+TEST_RUNNER = "Agua.runner_pruebas.RunnerTablasExistentes"

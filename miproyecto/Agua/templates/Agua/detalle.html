@@ -1,38 +1,39 @@
-{# Ficha de un tinaco: su pH actual, el veredicto y el historial de mediciones. #}
+{# Ficha de un tinaco: su pH actual, el veredicto, el clima de su zona y el historial de mediciones. #}
 
 {% extends "Agua/base.html" %}
+{% load i18n %}
 
 {# El título de la pestaña incluye el nombre del tinaco. #}
 {% block titulo %}{{ tinaco }} · AquaVida{% endblock %}
 
 {% block contenido %}
 {# Enlace para volver al listado. #}
-<a class="back" href="{% url 'dashboard' %}">‹ Volver al dashboard</a>
+<a class="back" href="{% url 'dashboard' %}">{% translate "‹ Volver al dashboard" %}</a>
 
 <div class="page-head">
   <div>
     <h1 class="page-title">{{ tinaco }}</h1>
     <div class="page-sub">
       {# Dirección resumida, o aviso si todavía no tiene. #}
-      {% if lugar %}{{ lugar.calle }} {{ lugar.numero }}, {{ lugar.comuna }}{% else %}Sin ubicación registrada{% endif %}
-      · {{ tinaco.capacidad_tinaco }} litros
+      {% if lugar %}{{ lugar.calle }} {{ lugar.numero }}, {{ lugar.comuna }}{% else %}{% translate "Sin ubicación registrada" %}{% endif %}
+      · {% blocktranslate with litros=tinaco.capacidad_tinaco %}{{ litros }} litros{% endblocktranslate %}
     </div>
   </div>
   {# Los botones de editar y eliminar son solo para el administrador. #}
   {% if es_admin %}
     <div class="acciones">
-      <a class="boton boton-secundario" href="{% url 'tinaco_editar' tinaco.id_tinaco %}">Editar tinaco</a>
-      <a class="boton boton-peligro" href="{% url 'tinaco_eliminar' tinaco.id_tinaco %}">Eliminar</a>
+      <a class="boton boton-secundario" href="{% url 'tinaco_editar' tinaco.id_tinaco %}">{% translate "Editar tinaco" %}</a>
+      <a class="boton boton-peligro" href="{% url 'tinaco_eliminar' tinaco.id_tinaco %}">{% translate "Eliminar" %}</a>
     </div>
   {% else %}
-    <span class="chip">cuenta de solo lectura</span>
+    <span class="chip">{% translate "cuenta de solo lectura" %}</span>
   {% endif %}
 </div>
 
 {# Dos columnas: a la izquierda el pH, a la derecha el análisis. #}
 <div class="detalle-grid">
   <div class="card">
-    <div class="panel-label">pH medido por el sensor</div>
+    <div class="panel-label">{% translate "pH medido por el sensor" %}</div>
     {% if medicion %}
       {# El número grande con el pH de la última medición. #}
       <div class="ph-enorme">{{ medicion.ph_medicion|floatformat:1 }}</div>
@@ -42,15 +43,15 @@
       {% else %}
         <span class="badge badge-mal">{{ medicion.estado }}</span>
       {% endif %}
-      <div class="stat-label">Medición: {{ medicion.fecha_medicion|date:"d M Y H:i" }}</div>
+      <div class="stat-label">{% blocktranslate with fecha=medicion.fecha_medicion|date:"d M Y H:i" %}Medición: {{ fecha }}{% endblocktranslate %}</div>
     {% else %}
-      <div class="vacio">Sin mediciones registradas.</div>
+      <div class="vacio">{% translate "Sin mediciones registradas." %}</div>
     {% endif %}
   </div>
 
   <div class="card">
-    <div class="panel-label">Resultado del análisis</div>
-    {# Frase que explica el resultado; la arma la vista según el pH. #}
+    <div class="panel-label">{% translate "Resultado del análisis" %}</div>
+    {# Frase que explica el resultado; la arma la vista según el pH (ya traducida). #}
     <p class="veredicto {% if medicion.es_bebible %}veredicto-ok{% else %}veredicto-mal{% endif %}">
       {{ mensaje }}
     </p>
@@ -66,7 +67,7 @@
         </div>
         <div class="escala-pies">
           <span>pH 0</span>
-          <span>rango bebible {{ ph_minimo }} – {{ ph_maximo }}</span>
+          <span>{% blocktranslate %}rango bebible {{ ph_minimo }} – {{ ph_maximo }}{% endblocktranslate %}</span>
           <span>pH 14</span>
         </div>
       </div>
@@ -74,59 +75,124 @@
 
     {# Ficha con los datos del tinaco. #}
     <table class="ficha">
-      <tr><th>Sensor</th><td>Sonda de pH conectada a Arduino UNO</td></tr>
+      <tr><th>{% translate "Sensor" %}</th><td>{% translate "Sonda de pH conectada a Arduino UNO" %}</td></tr>
       {# El Id del tinaco es su fecha de registro, por eso se puede mostrar así. #}
-      <tr><th>Registrado</th><td>{{ tinaco.id_tinaco|date:"d M Y H:i" }}</td></tr>
+      <tr><th>{% translate "Registrado" %}</th><td>{{ tinaco.id_tinaco|date:"d M Y H:i" }}</td></tr>
       {% if medicion %}
         <tr>
-          <th>Agua en el tinaco</th>
+          <th>{% translate "Agua en el tinaco" %}</th>
           {# Litros medidos, capacidad total y el porcentaje que calcula el modelo. #}
-          <td>{{ medicion.agua_medicion|floatformat:0 }} de {{ tinaco.capacidad_tinaco }} litros ({{ medicion.porcentaje_llenado }}%)</td>
+          <td>{% blocktranslate with agua=medicion.agua_medicion|floatformat:0 capacidad=tinaco.capacidad_tinaco %}{{ agua }} de {{ capacidad }} litros{% endblocktranslate %} ({{ medicion.porcentaje_llenado }}%)</td>
         </tr>
       {% endif %}
       <tr>
-        <th>Dirección</th>
+        <th>{% translate "Dirección" %}</th>
         <td>
           {% if lugar %}
             {{ lugar.calle }} {{ lugar.numero }}, {{ lugar.comuna }}, {{ lugar.ciudad }} · {{ lugar.region }}
             {# Editar o borrar la dirección: solo administrador. #}
             {% if es_admin %}
               <span class="acciones-fila">
-                <a href="{% url 'ubicacion_editar' lugar.id_ubicacion %}">Editar</a>
-                <a class="peligro" href="{% url 'ubicacion_eliminar' lugar.id_ubicacion %}">Eliminar</a>
+                <a href="{% url 'ubicacion_editar' lugar.id_ubicacion %}">{% translate "Editar" %}</a>
+                <a class="peligro" href="{% url 'ubicacion_eliminar' lugar.id_ubicacion %}">{% translate "Eliminar" %}</a>
               </span>
             {% endif %}
           {% else %}
-            Sin ubicación registrada
+            {% translate "Sin ubicación registrada" %}
             {# Si no hay dirección, el administrador puede agregarla. #}
             {% if es_admin %}
-              <span class="acciones-fila"><a href="{% url 'ubicacion_nueva' tinaco.id_tinaco %}">Agregar ubicación</a></span>
+              <span class="acciones-fila"><a href="{% url 'ubicacion_nueva' tinaco.id_tinaco %}">{% translate "Agregar ubicación" %}</a></span>
             {% endif %}
           {% endif %}
         </td>
       </tr>
       {# Usuario responsable del tinaco. #}
-      <tr><th>Responsable</th><td>{{ tinaco.usuario.nombre_usuario }} · {{ tinaco.usuario.email_usuario }}</td></tr>
+      <tr><th>{% translate "Responsable" %}</th><td>{{ tinaco.usuario.nombre_usuario }} · {{ tinaco.usuario.email_usuario }}</td></tr>
     </table>
   </div>
 </div>
 
+{# Clima en la zona del tinaco: coordenadas de Nominatim y clima de Open-Meteo. #}
+{# Solo aparece si el tinaco tiene dirección registrada. #}
+{% if lugar %}
+<div class="card clima">
+  <div class="panel-label">{% translate "Clima en la ubicación del tinaco" %}</div>
+  {% if clima %}
+    <div class="clima-grid">
+      <div>
+        {# Temperatura actual en grande y su descripción. #}
+        <div class="clima-temp">{{ clima.actual.temperatura|floatformat:1 }} °C</div>
+        <div class="clima-desc">{{ clima.actual.descripcion }}</div>
+        <table class="ficha">
+          <tr><th>{% translate "Humedad" %}</th><td>{{ clima.actual.humedad }} %</td></tr>
+          <tr><th>{% translate "Lluvia ahora" %}</th><td>{{ clima.actual.precipitacion|floatformat:1 }} mm</td></tr>
+          <tr><th>{% translate "Viento" %}</th><td>{{ clima.actual.viento|floatformat:0 }} km/h</td></tr>
+          <tr>
+            <th>{% translate "Coordenadas" %}</th>
+            <td class="mono">{{ clima.coordenadas.latitud|floatformat:5 }} / {{ clima.coordenadas.longitud|floatformat:5 }}</td>
+          </tr>
+          <tr><th>{% translate "Actualizado" %}</th><td>{{ clima.actual.hora|date:"d M Y H:i" }}</td></tr>
+        </table>
+        {# Si Nominatim no encontró la calle, se avisa que la ubicación es aproximada. #}
+        {% if clima.coordenadas.precision == "comuna" %}
+          <p class="ayuda">{% blocktranslate with comuna=lugar.comuna %}No se encontró la calle exacta; se usa el centro de la comuna {{ comuna }}.{% endblocktranslate %}</p>
+        {% endif %}
+      </div>
+      {# Mapa de OpenStreetMap con un marcador en el tinaco. #}
+      <iframe class="clima-mapa" src="{{ mapa }}" title="{% translate 'Mapa de la ubicación del tinaco' %}" loading="lazy"></iframe>
+    </div>
+
+    {# Avisos que se generan a partir del pronóstico (calor, lluvia, helada). #}
+    {% for alerta in clima.alertas %}
+      <div class="aviso aviso-alerta">{{ alerta }}</div>
+    {% endfor %}
+
+    {# Pronóstico de los próximos días. #}
+    <div class="tabla-wrap">
+      <table class="tabla">
+        <tr>
+          <th>{% translate "Día" %}</th>
+          <th>{% translate "Clima" %}</th>
+          <th>{% translate "Mín / Máx" %}</th>
+          <th>{% translate "Lluvia" %}</th>
+        </tr>
+        {% for dia in clima.pronostico %}
+          <tr>
+            {# "l d M" muestra el día de la semana en el idioma activo: "jueves 03 Dic" o "Thursday 03 Dec". #}
+            <td>{{ dia.fecha|date:"l d M" }}</td>
+            <td>{{ dia.descripcion }}</td>
+            <td class="mono">{{ dia.temperatura_minima|floatformat:0 }}° / {{ dia.temperatura_maxima|floatformat:0 }}°</td>
+            <td class="mono">{{ dia.lluvia_mm|floatformat:1 }} mm · {{ dia.probabilidad_lluvia }} %</td>
+          </tr>
+        {% endfor %}
+      </table>
+    </div>
+
+    {# Atribución que exigen las licencias de los datos. #}
+    <div class="clima-fuentes">{% translate "Fuentes:" %} {{ clima.fuentes.coordenadas }} · {{ clima.fuentes.clima }}</div>
+  {% else %}
+    {# Si una de las APIs falló, se explica en vez de romper la página. #}
+    <div class="vacio">{% blocktranslate %}No se pudo obtener el clima: {{ error_clima }}{% endblocktranslate %}</div>
+  {% endif %}
+</div>
+{% endif %}
+
 {# Tabla con el historial completo de mediciones. #}
 <div class="card">
   <div class="page-head" style="margin-bottom: 14px;">
-    <div class="panel-label" style="margin: 0;">Mediciones registradas</div>
+    <div class="panel-label" style="margin: 0;">{% translate "Mediciones registradas" %}</div>
     {% if es_admin %}
-      <a class="boton" href="{% url 'medicion_nueva' tinaco.id_tinaco %}">+ Nueva medición</a>
+      <a class="boton" href="{% url 'medicion_nueva' tinaco.id_tinaco %}">{% translate "+ Nueva medición" %}</a>
     {% endif %}
   </div>
 
   <table class="tabla">
     {# Encabezados de la tabla. #}
     <tr>
-      <th>Fecha</th>
+      <th>{% translate "Fecha" %}</th>
       <th>pH</th>
-      <th>Agua</th>
-      <th>Estado</th>
+      <th>{% translate "Agua" %}</th>
+      <th>{% translate "Estado" %}</th>
       {# La columna de acciones solo existe para el administrador. #}
       {% if es_admin %}<th></th>{% endif %}
     </tr>
@@ -146,14 +212,14 @@
         </td>
         {% if es_admin %}
           <td class="acciones-fila">
-            <a href="{% url 'medicion_editar' m.id_medicion %}">Editar</a>
-            <a class="peligro" href="{% url 'medicion_eliminar' m.id_medicion %}">Eliminar</a>
+            <a href="{% url 'medicion_editar' m.id_medicion %}">{% translate "Editar" %}</a>
+            <a class="peligro" href="{% url 'medicion_eliminar' m.id_medicion %}">{% translate "Eliminar" %}</a>
           </td>
         {% endif %}
       </tr>
     {% empty %}
       {# Fila única cuando el tinaco todavía no tiene mediciones. #}
-      <tr><td colspan="5" class="vacio">Sin mediciones registradas.</td></tr>
+      <tr><td colspan="5" class="vacio">{% translate "Sin mediciones registradas." %}</td></tr>
     {% endfor %}
   </table>
 </div>

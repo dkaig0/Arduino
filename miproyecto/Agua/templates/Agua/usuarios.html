@@ -1,18 +1,19 @@
 {# Lista de cuentas del sistema. Solo la ve el administrador. #}
 
 {% extends "Agua/base.html" %}
+{% load i18n %}
 
-{% block titulo %}Usuarios · AquaVida{% endblock %}
+{% block titulo %}{% translate "Usuarios" %} · AquaVida{% endblock %}
 
 {% block contenido %}
 <div class="page-head">
   <div>
-    <h1 class="page-title">Usuarios</h1>
-    <div class="page-sub">Cuentas que pueden entrar al sistema y el rol de cada una.</div>
+    <h1 class="page-title">{% translate "Usuarios" %}</h1>
+    <div class="page-sub">{% translate "Cuentas que pueden entrar al sistema y el rol de cada una." %}</div>
   </div>
   <div>
     {# Botón para crear una cuenta nueva. #}
-    <a class="boton" href="{% url 'usuario_nuevo' %}">+ Nuevo usuario</a>
+    <a class="boton" href="{% url 'usuario_nuevo' %}">{% translate "+ Nuevo usuario" %}</a>
   </div>
 </div>
 
@@ -21,11 +22,11 @@
   <table class="tabla">
     {# Encabezados de la tabla. #}
     <tr>
-      <th>Usuario</th>
-      <th>Correo</th>
-      <th>Rol</th>
-      <th>Tinacos</th>
-      <th>Creado</th>
+      <th>{% translate "Usuario" %}</th>
+      <th>{% translate "Correo" %}</th>
+      <th>{% translate "Rol" %}</th>
+      <th>{% translate "Tinacos" %}</th>
+      <th>{% translate "Creado" %}</th>
       {# Columna sin título para los enlaces de acción. #}
       <th></th>
     </tr>
@@ -39,7 +40,7 @@
           {% if u.es_admin %}
             <span class="badge badge-admin">{{ u.rol }}</span>
           {% else %}
-            <span class="badge badge-lectura">{{ u.rol }} (solo lectura)</span>
+            <span class="badge badge-lectura">{% blocktranslate with rol=u.rol %}{{ rol }} (solo lectura){% endblocktranslate %}</span>
           {% endif %}
         </td>
         {# Cuántos tinacos tiene a cargo; el número lleva al detalle de asignación. #}
@@ -47,14 +48,14 @@
         {# El Id de la cuenta es su fecha de creación. #}
         <td>{{ u.id_usuario|date:"d M Y H:i" }}</td>
         <td class="acciones-fila">
-          <a href="{% url 'usuario_tinacos' u.id_usuario %}">Asignar tinacos</a>
-          <a href="{% url 'usuario_editar' u.id_usuario %}">Editar</a>
-          <a class="peligro" href="{% url 'usuario_eliminar' u.id_usuario %}">Eliminar</a>
+          <a href="{% url 'usuario_tinacos' u.id_usuario %}">{% translate "Asignar tinacos" %}</a>
+          <a href="{% url 'usuario_editar' u.id_usuario %}">{% translate "Editar" %}</a>
+          <a class="peligro" href="{% url 'usuario_eliminar' u.id_usuario %}">{% translate "Eliminar" %}</a>
         </td>
       </tr>
     {% empty %}
       {# colspan hace que esta celda ocupe las seis columnas. #}
-      <tr><td colspan="6" class="vacio">No hay usuarios registrados.</td></tr>
+      <tr><td colspan="6" class="vacio">{% translate "No hay usuarios registrados." %}</td></tr>
     {% endfor %}
   </table>
 </div>

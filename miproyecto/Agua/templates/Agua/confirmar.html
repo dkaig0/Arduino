@@ -3,15 +3,16 @@
 {# Nada se borra al abrir esta página: solo al presionar el botón, que envía un POST. #}
 
 {% extends "Agua/base.html" %}
+{% load i18n %}
 
 {% block titulo %}{{ titulo }} · AquaVida{% endblock %}
 
 {% block contenido %}
 {# El enlace de volver, con o sin Id según de dónde se venga. #}
 {% if volver_id %}
-  <a class="back" href="{% url volver volver_id %}">‹ Volver</a>
+  <a class="back" href="{% url volver volver_id %}">{% translate "‹ Volver" %}</a>
 {% else %}
-  <a class="back" href="{% url volver %}">‹ Volver</a>
+  <a class="back" href="{% url volver %}">{% translate "‹ Volver" %}</a>
 {% endif %}
 
 <div class="page-head">
@@ -23,9 +24,9 @@
   {% if impedimento %}
     <div class="aviso aviso-error">{{ impedimento }}</div>
     {% if volver_id %}
-      <a class="boton boton-secundario" href="{% url volver volver_id %}">Volver</a>
+      <a class="boton boton-secundario" href="{% url volver volver_id %}">{% translate "Volver" %}</a>
     {% else %}
-      <a class="boton boton-secundario" href="{% url volver %}">Volver</a>
+      <a class="boton boton-secundario" href="{% url volver %}">{% translate "Volver" %}</a>
     {% endif %}
   {% else %}
     {# Explicación de lo que se va a eliminar. #}
@@ -34,12 +35,12 @@
       {% csrf_token %}
       <div class="acciones">
         {# Este botón es el que realmente ejecuta el borrado en la vista. #}
-        <button class="boton boton-peligro" type="submit">Sí, eliminar</button>
+        <button class="boton boton-peligro" type="submit">{% translate "Sí, eliminar" %}</button>
         {# Cancelar solo devuelve a la página anterior. #}
         {% if volver_id %}
-          <a class="boton boton-secundario" href="{% url volver volver_id %}">Cancelar</a>
+          <a class="boton boton-secundario" href="{% url volver volver_id %}">{% translate "Cancelar" %}</a>
         {% else %}
-          <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
+          <a class="boton boton-secundario" href="{% url volver %}">{% translate "Cancelar" %}</a>
         {% endif %}
       </div>
     </form>

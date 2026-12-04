@@ -14,15 +14,18 @@ from functools import wraps
 # messages muestra avisos de "guardado", "eliminado" o errores en la página siguiente.
 from django.contrib import messages
 
-# check_password compara la contraseña escrita con el hash guardado en la base.
-from django.contrib.auth.hashers import check_password
-
-# Q permite buscar por una condición O por otra (nombre O correo).
-from django.db.models import Q
-
 # get_object_or_404 busca un registro y muestra error 404 si no existe.
 # redirect manda al navegador a otra dirección; render arma una página con un template.
 from django.shortcuts import get_object_or_404, redirect, render
+
+# date_format y number_format escriben fechas y números al estilo del idioma activo.
+from django.utils.formats import date_format, number_format
+
+# gettext (abreviado _) traduce un texto al idioma de la visita: español o inglés.
+from django.utils.translation import gettext as _
+
+# Revisión de usuario y contraseña, compartida con la API.
+from .autenticacion import verificar_credenciales
 
 # Formularios que usan estas vistas.
 from .forms import (
@@ -42,6 +45,9 @@ from .models import (
     Ubicacion,
     Usuario,
 )
+
+# Integración con las APIs externas: Nominatim (coordenadas) y Open-Meteo (clima).
+from .servicios_externos import ErrorServicioExterno, clima_de_ubicacion, url_mapa
 
 
 # ---------------------------------------------------------------
@@ -95,7 +101,7 @@ def requiere_admin(vista):
         # Si la cuenta no es administradora, no se ejecuta la vista.
         if not request.usuario.es_admin():
             # Se deja un aviso que se verá en la página siguiente.
-            messages.error(request, "Tu cuenta es de solo lectura.")
+            messages.error(request, _("Tu cuenta es de solo lectura."))
             # Y se devuelve al dashboard.
             return redirect("dashboard")
         return vista(request, *args, **kwargs)
@@ -151,20 +157,19 @@ def login(request):
         # La contraseña escrita.
         clave = request.POST.get("password", "")
 
-        # Se busca una cuenta cuyo nombre O cuyo correo coincida.
-        usuario = Usuario.objects.filter(
-            Q(nombre_usuario=identificador) | Q(email_usuario=identificador)
-        ).first()
+        # Busca la cuenta por nombre o correo y compara la contraseña con el hash guardado.
+        # Es la misma función que usa la API para entregar el JWT.
+        usuario = verificar_credenciales(identificador, clave)
 
-        # Debe existir la cuenta y la contraseña debe coincidir con el hash guardado.
-        if usuario is not None and check_password(clave, usuario.password_usuario):
+        # Si devolvió un usuario, los datos eran correctos.
+        if usuario is not None:
             # Se guarda el Id en la sesión como texto, porque la sesión viaja en formato JSON.
             request.session["id_usuario"] = usuario.id_usuario.isoformat()
             # Ingreso correcto: al dashboard.
             return redirect("dashboard")
         else:
             # Datos incorrectos: se vuelve a mostrar el formulario con el aviso.
-            error = "Usuario o contraseña incorrectos."
+            error = _("Usuario o contraseña incorrectos.")
 
     # Tanto al abrir la página como al fallar el ingreso se muestra el formulario.
     return render(request, "Agua/login.html", {"error": error})
@@ -218,7 +223,7 @@ def dashboard(request):
 
 @requiere_sesion
 def detalle_tinaco(request, tinaco_id):
-    """Ficha de un tinaco: su pH actual, si es bebible y su historial."""
+    """Ficha de un tinaco: su pH actual, si es bebible, el clima de su zona y su historial."""
     # Se busca el tinaco solo entre los que esta cuenta puede ver (si no, error 404).
     tinaco = get_object_or_404(tinacos_visibles(request.usuario), pk=tinaco_id)
     # La medición más reciente es la que se muestra arriba.
@@ -226,21 +231,38 @@ def detalle_tinaco(request, tinaco_id):
 
     # Según el pH se arma la explicación en palabras.
     if medicion is None:
-        mensaje = "Este tinaco todavía no tiene mediciones registradas."
+        mensaje = _("Este tinaco todavía no tiene mediciones registradas.")
     elif medicion.ph_medicion < PH_MINIMO_BEBIBLE:
-        mensaje = "El agua está demasiado ácida. No es apta para consumo humano."
+        mensaje = _("El agua está demasiado ácida. No es apta para consumo humano.")
     elif medicion.ph_medicion > PH_MAXIMO_BEBIBLE:
-        mensaje = "El agua está demasiado alcalina. No es apta para consumo humano."
+        mensaje = _("El agua está demasiado alcalina. No es apta para consumo humano.")
     else:
-        mensaje = "El agua está dentro del rango permitido. Es apta para consumo humano."
+        mensaje = _("El agua está dentro del rango permitido. Es apta para consumo humano.")
+
+    # La dirección del tinaco, si tiene.
+    lugar = tinaco.ubicacion()
+    # Clima de la zona: parte vacío y solo se consulta si el tinaco tiene dirección.
+    clima = None
+    mapa = ""
+    error_clima = ""
+    if lugar is not None:
+        try:
+            # Nominatim da las coordenadas y Open-Meteo el clima en ese punto.
+            clima = clima_de_ubicacion(lugar)
+            mapa = url_mapa(clima["coordenadas"]["latitud"], clima["coordenadas"]["longitud"])
+        except ErrorServicioExterno as error:
+            # Si una API falla, la ficha se muestra igual, con un aviso en lugar del clima.
+            error_clima = error.mensaje
 
     contexto = contexto_base(request)
     contexto.update(
         {
             "tinaco": tinaco,
             "medicion": medicion,
-            # La dirección del tinaco, si tiene.
-            "lugar": tinaco.ubicacion(),
+            "lugar": lugar,
+            "clima": clima,
+            "mapa": mapa,
+            "error_clima": error_clima,
             # Todas sus mediciones, para la tabla del final.
             "mediciones": tinaco.mediciones.all(),
             "mensaje": mensaje,
@@ -280,16 +302,16 @@ def usuario_nuevo(request):
         # save() guarda la cuenta y cifra la contraseña.
         nuevo = formulario.save()
         # Aviso verde que se verá en la lista de usuarios.
-        messages.success(request, f"Usuario {nuevo.nombre_usuario} creado.")
+        messages.success(request, _("Usuario %(nombre)s creado.") % {"nombre": nuevo.nombre_usuario})
         return redirect("usuarios")
 
     contexto = contexto_base(request, seccion="usuarios")
     # Datos que necesita la plantilla genérica de formularios.
     contexto.update(
         {
-            "titulo": "Nuevo usuario",
+            "titulo": _("Nuevo usuario"),
             "formulario": formulario,
-            "texto_boton": "Crear usuario",
+            "texto_boton": _("Crear usuario"),
             # A dónde vuelve el botón Cancelar.
             "volver": "usuarios",
         }
@@ -308,15 +330,15 @@ def usuario_editar(request, usuario_id):
     if request.method == "POST" and formulario.is_valid():
         # Si dejaron la contraseña vacía, se conserva la anterior.
         formulario.save()
-        messages.success(request, f"Usuario {editado.nombre_usuario} actualizado.")
+        messages.success(request, _("Usuario %(nombre)s actualizado.") % {"nombre": editado.nombre_usuario})
         return redirect("usuarios")
 
     contexto = contexto_base(request, seccion="usuarios")
     contexto.update(
         {
-            "titulo": f"Editar usuario: {editado.nombre_usuario}",
+            "titulo": _("Editar usuario: %(nombre)s") % {"nombre": editado.nombre_usuario},
             "formulario": formulario,
-            "texto_boton": "Guardar cambios",
+            "texto_boton": _("Guardar cambios"),
             "volver": "usuarios",
         }
     )
@@ -331,13 +353,13 @@ def usuario_eliminar(request, usuario_id):
 
     # Primer caso que lo impide: eliminarse a uno mismo.
     if objetivo.pk == request.usuario.pk:
-        impedimento = "No puedes eliminar la cuenta con la que estás conectado."
+        impedimento = _("No puedes eliminar la cuenta con la que estás conectado.")
     # Segundo caso: la cuenta tiene tinacos y la base no permite dejarlos sin responsable.
     elif objetivo.tinacos.exists():
-        impedimento = (
-            f"Este usuario tiene {objetivo.tinacos.count()} tinaco(s) a su cargo. "
+        impedimento = _(
+            "Este usuario tiene %(cantidad)s tinaco(s) a su cargo. "
             "Asígnalos a otro usuario antes de eliminarlo."
-        )
+        ) % {"cantidad": objetivo.tinacos.count()}
     # Si no hay impedimento, la cadena queda vacía.
     else:
         impedimento = ""
@@ -347,15 +369,15 @@ def usuario_eliminar(request, usuario_id):
         # Se guarda el nombre antes de borrar, para poder mostrarlo en el aviso.
         nombre = objetivo.nombre_usuario
         objetivo.delete()
-        messages.success(request, f"Usuario {nombre} eliminado.")
+        messages.success(request, _("Usuario %(nombre)s eliminado.") % {"nombre": nombre})
         return redirect("usuarios")
 
     contexto = contexto_base(request, seccion="usuarios")
     # Datos para la página de confirmación.
     contexto.update(
         {
-            "titulo": f"Eliminar usuario: {objetivo.nombre_usuario}",
-            "mensaje": "Esta acción no se puede deshacer.",
+            "titulo": _("Eliminar usuario: %(nombre)s") % {"nombre": objetivo.nombre_usuario},
+            "mensaje": _("Esta acción no se puede deshacer."),
             "impedimento": impedimento,
             "volver": "usuarios",
         }
@@ -383,10 +405,11 @@ def usuario_tinacos(request, usuario_id):
         if elegidos:
             messages.success(
                 request,
-                f"{len(elegidos)} tinaco(s) asignado(s) a {objetivo.nombre_usuario}.",
+                _("%(cantidad)s tinaco(s) asignado(s) a %(nombre)s.")
+                % {"cantidad": len(elegidos), "nombre": objetivo.nombre_usuario},
             )
         else:
-            messages.error(request, "No seleccionaste ningún tinaco.")
+            messages.error(request, _("No seleccionaste ningún tinaco."))
         # Se recarga la misma página para ver el resultado.
         return redirect("usuario_tinacos", usuario_id=objetivo.pk)
 
@@ -414,16 +437,16 @@ def tinaco_nuevo(request):
 
     if request.method == "POST" and formulario.is_valid():
         nuevo = formulario.save()
-        messages.success(request, f"Tinaco {nuevo} creado.")
+        messages.success(request, _("Tinaco %(nombre)s creado.") % {"nombre": nuevo})
         # Se abre directamente la ficha del tinaco recién creado.
         return redirect("detalle_tinaco", tinaco_id=nuevo.pk)
 
     contexto = contexto_base(request, seccion="dashboard")
     contexto.update(
         {
-            "titulo": "Nuevo tinaco",
+            "titulo": _("Nuevo tinaco"),
             "formulario": formulario,
-            "texto_boton": "Crear tinaco",
+            "texto_boton": _("Crear tinaco"),
             "volver": "dashboard",
         }
     )
@@ -438,15 +461,15 @@ def tinaco_editar(request, tinaco_id):
 
     if request.method == "POST" and formulario.is_valid():
         formulario.save()
-        messages.success(request, f"Tinaco {tinaco} actualizado.")
+        messages.success(request, _("Tinaco %(nombre)s actualizado.") % {"nombre": tinaco})
         return redirect("detalle_tinaco", tinaco_id=tinaco.pk)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": f"Editar tinaco: {tinaco}",
+            "titulo": _("Editar tinaco: %(nombre)s") % {"nombre": tinaco},
             "formulario": formulario,
-            "texto_boton": "Guardar cambios",
+            "texto_boton": _("Guardar cambios"),
             "volver": "detalle_tinaco",
             # El botón Cancelar necesita el Id para volver a la ficha correcta.
             "volver_id": tinaco.pk,
@@ -465,18 +488,20 @@ def tinaco_eliminar(request, tinaco_id):
         nombre = str(tinaco)
         # Al borrar el tinaco, la base borra en cascada sus mediciones y su ubicación.
         tinaco.delete()
-        messages.success(request, f"Tinaco {nombre} eliminado con sus mediciones y ubicación.")
+        messages.success(
+            request, _("Tinaco %(nombre)s eliminado con sus mediciones y ubicación.") % {"nombre": nombre}
+        )
         return redirect("dashboard")
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": f"Eliminar tinaco: {tinaco}",
+            "titulo": _("Eliminar tinaco: %(nombre)s") % {"nombre": tinaco},
             # Se avisa cuántas mediciones se perderán.
-            "mensaje": (
-                f"Se eliminarán también sus {tinaco.mediciones.count()} medición(es) "
+            "mensaje": _(
+                "Se eliminarán también sus %(cantidad)s medición(es) "
                 "y su ubicación. Esta acción no se puede deshacer."
-            ),
+            ) % {"cantidad": tinaco.mediciones.count()},
             "impedimento": "",
             "volver": "detalle_tinaco",
             "volver_id": tinaco.pk,
@@ -505,15 +530,15 @@ def medicion_nueva(request, tinaco_id):
         medicion.tinaco = tinaco
         # Ahora sí se escribe en la base.
         medicion.save()
-        messages.success(request, "Medición registrada.")
+        messages.success(request, _("Medición registrada."))
         return redirect("detalle_tinaco", tinaco_id=tinaco.pk)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": f"Nueva medición: {tinaco}",
+            "titulo": _("Nueva medición: %(nombre)s") % {"nombre": tinaco},
             "formulario": formulario,
-            "texto_boton": "Registrar medición",
+            "texto_boton": _("Registrar medición"),
             "volver": "detalle_tinaco",
             "volver_id": tinaco.pk,
         }
@@ -530,16 +555,16 @@ def medicion_editar(request, medicion_id):
 
     if request.method == "POST" and formulario.is_valid():
         formulario.save()
-        messages.success(request, "Medición actualizada.")
+        messages.success(request, _("Medición actualizada."))
         # tinaco_id es la columna de la relación: evita consultar el tinaco completo.
         return redirect("detalle_tinaco", tinaco_id=medicion.tinaco_id)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": f"Editar medición: {medicion.tinaco}",
+            "titulo": _("Editar medición: %(nombre)s") % {"nombre": medicion.tinaco},
             "formulario": formulario,
-            "texto_boton": "Guardar cambios",
+            "texto_boton": _("Guardar cambios"),
             "volver": "detalle_tinaco",
             "volver_id": medicion.tinaco_id,
         }
@@ -556,18 +581,21 @@ def medicion_eliminar(request, medicion_id):
 
     if request.method == "POST":
         medicion.delete()
-        messages.success(request, "Medición eliminada.")
+        messages.success(request, _("Medición eliminada."))
         return redirect("detalle_tinaco", tinaco_id=tinaco_id)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": "Eliminar medición",
+            "titulo": _("Eliminar medición"),
             # Se describe la medición para que se sepa cuál se va a borrar.
-            "mensaje": (
-                f"Medición del {medicion.fecha_medicion:%d-%m-%Y %H:%M} "
-                f"con pH {medicion.ph_medicion}. Esta acción no se puede deshacer."
-            ),
+            # La fecha y el pH se escriben al estilo del idioma activo (16 de septiembre / September 16).
+            "mensaje": _(
+                "Medición del %(fecha)s con pH %(ph)s. Esta acción no se puede deshacer."
+            ) % {
+                "fecha": date_format(medicion.fecha_medicion, "DATETIME_FORMAT"),
+                "ph": number_format(medicion.ph_medicion, 1),
+            },
             "impedimento": "",
             "volver": "detalle_tinaco",
             "volver_id": tinaco_id,
@@ -592,15 +620,15 @@ def ubicacion_nueva(request, tinaco_id):
         ubicacion = formulario.save(commit=False)
         ubicacion.tinaco = tinaco
         ubicacion.save()
-        messages.success(request, "Ubicación guardada.")
+        messages.success(request, _("Ubicación guardada."))
         return redirect("detalle_tinaco", tinaco_id=tinaco.pk)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": f"Nueva ubicación: {tinaco}",
+            "titulo": _("Nueva ubicación: %(nombre)s") % {"nombre": tinaco},
             "formulario": formulario,
-            "texto_boton": "Guardar ubicación",
+            "texto_boton": _("Guardar ubicación"),
             "volver": "detalle_tinaco",
             "volver_id": tinaco.pk,
         }
@@ -616,15 +644,15 @@ def ubicacion_editar(request, ubicacion_id):
 
     if request.method == "POST" and formulario.is_valid():
         formulario.save()
-        messages.success(request, "Ubicación actualizada.")
+        messages.success(request, _("Ubicación actualizada."))
         return redirect("detalle_tinaco", tinaco_id=ubicacion.tinaco_id)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": f"Editar ubicación: {ubicacion.tinaco}",
+            "titulo": _("Editar ubicación: %(nombre)s") % {"nombre": ubicacion.tinaco},
             "formulario": formulario,
-            "texto_boton": "Guardar cambios",
+            "texto_boton": _("Guardar cambios"),
             "volver": "detalle_tinaco",
             "volver_id": ubicacion.tinaco_id,
         }
@@ -641,14 +669,14 @@ def ubicacion_eliminar(request, ubicacion_id):
 
     if request.method == "POST":
         ubicacion.delete()
-        messages.success(request, "Ubicación eliminada.")
+        messages.success(request, _("Ubicación eliminada."))
         return redirect("detalle_tinaco", tinaco_id=tinaco_id)
 
     contexto = contexto_base(request)
     contexto.update(
         {
-            "titulo": "Eliminar ubicación",
-            "mensaje": f"{ubicacion}. Esta acción no se puede deshacer.",
+            "titulo": _("Eliminar ubicación"),
+            "mensaje": _("%(ubicacion)s. Esta acción no se puede deshacer.") % {"ubicacion": ubicacion},
             "impedimento": "",
             "volver": "detalle_tinaco",
             "volver_id": tinaco_id,

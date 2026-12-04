@@ -2,31 +2,33 @@
 
 {# Reutiliza el marco con la barra lateral. #}
 {% extends "Agua/base.html" %}
+{# i18n se carga en cada plantilla que traduce; no se hereda de base.html. #}
+{% load i18n %}
 
 {# Título de la pestaña del navegador. #}
-{% block titulo %}Dashboard · AquaVida{% endblock %}
+{% block titulo %}{% translate "Dashboard" %} · AquaVida{% endblock %}
 
 {# Todo lo que sigue se inserta en el bloque "contenido" de base.html. #}
 {% block contenido %}
 {# Encabezado: título a la izquierda, acciones a la derecha. #}
 <div class="page-head">
   <div>
-    <h1 class="page-title">Dashboard de tinacos</h1>
+    <h1 class="page-title">{% translate "Dashboard de tinacos" %}</h1>
     <div class="page-sub">
       {# El texto cambia según el rol, porque cada uno ve un conjunto distinto. #}
       {% if es_admin %}
-        Estado de potabilidad de todos los tinacos, según la última medición de cada sensor.
+        {% translate "Estado de potabilidad de todos los tinacos, según la última medición de cada sensor." %}
       {% else %}
-        Estado de potabilidad de tus tinacos, según la última medición de cada sensor.
+        {% translate "Estado de potabilidad de tus tinacos, según la última medición de cada sensor." %}
       {% endif %}
     </div>
   </div>
   <div class="acciones">
     {# Solo el administrador ve el botón para crear. #}
     {% if es_admin %}
-      <a class="boton" href="{% url 'tinaco_nuevo' %}">+ Nuevo tinaco</a>
+      <a class="boton" href="{% url 'tinaco_nuevo' %}">{% translate "+ Nuevo tinaco" %}</a>
     {% else %}
-      <span class="chip">cuenta de solo lectura</span>
+      <span class="chip">{% translate "cuenta de solo lectura" %}</span>
     {% endif %}
   </div>
 </div>
@@ -35,26 +37,29 @@
 <div class="stat-grid">
   <div class="card">
     <div class="stat-value">{{ total }}</div>
-    <div class="stat-label">Tinacos monitoreados</div>
+    <div class="stat-label">{% translate "Tinacos monitoreados" %}</div>
   </div>
   <div class="card">
     {# En verde, los tinacos con agua apta. #}
     <div class="stat-value" style="color: var(--good);">{{ bebibles }}</div>
-    <div class="stat-label">Agua bebible</div>
+    <div class="stat-label">{% translate "Agua bebible" %}</div>
   </div>
   <div class="card">
     {# En rojo, los que están fuera del rango permitido. #}
     <div class="stat-value" style="color: var(--bad);">{{ no_bebibles }}</div>
-    <div class="stat-label">Agua no bebible</div>
+    <div class="stat-label">{% translate "Agua no bebible" %}</div>
   </div>
 </div>
 
 {# Explicación de la regla que se aplica, con los límites reales del código. #}
+{# blocktranslate traduce una frase que lleva variables; trimmed junta las líneas en una. #}
 <div class="card" style="margin-bottom: 16px;">
   <div class="stat-label" style="margin: 0;">
-    Regla aplicada en <span class="mono">models.py</span>: si
-    <span class="mono">{{ ph_minimo }} ≤ pH ≤ {{ ph_maximo }}</span>
-    el agua se marca bebible; fuera de ese rango, no bebible.
+    {% blocktranslate trimmed %}
+      Regla aplicada en <span class="mono">models.py</span>: si
+      <span class="mono">{{ ph_minimo }} ≤ pH ≤ {{ ph_maximo }}</span>
+      el agua se marca bebible; fuera de ese rango, no bebible.
+    {% endblocktranslate %}
   </div>
 </div>
 
@@ -67,15 +72,15 @@
         <div class="tinaco-nombre">{{ tinaco }}</div>
         <div class="tinaco-ubicacion">
           {# Si tiene dirección se muestra; si no, se avisa. #}
-          {% if tinaco.lugar %}{{ tinaco.lugar.comuna }}, {{ tinaco.lugar.ciudad }}{% else %}Sin ubicación registrada{% endif %}
+          {% if tinaco.lugar %}{{ tinaco.lugar.comuna }}, {{ tinaco.lugar.ciudad }}{% else %}{% translate "Sin ubicación registrada" %}{% endif %}
         </div>
       </div>
       {# El resto de la tarjeta solo tiene sentido si hay mediciones. #}
       {% if tinaco.medicion %}
         <div>
-          {# floatformat:1 muestra 7,2 en vez de 7,20. #}
+          {# floatformat:1 muestra 7,2 en vez de 7,20 (7.2 en inglés). #}
           <span class="ph-grande">{{ tinaco.medicion.ph_medicion|floatformat:1 }}</span>
-          <span class="ph-unidad">pH actual</span>
+          <span class="ph-unidad">{% translate "pH actual" %}</span>
         </div>
         {# Etiqueta verde o roja según el resultado. #}
         {% if tinaco.medicion.es_bebible %}
@@ -85,16 +90,16 @@
         {% endif %}
         <div class="card-foot">
           {# El filtro date da formato a la fecha, por ejemplo "16 Sep 08:15". #}
-          <span>Medición: {{ tinaco.medicion.fecha_medicion|date:"d M H:i" }}</span>
-          <span>Ver detalle ›</span>
+          <span>{% blocktranslate with fecha=tinaco.medicion.fecha_medicion|date:"d M H:i" %}Medición: {{ fecha }}{% endblocktranslate %}</span>
+          <span>{% translate "Ver detalle ›" %}</span>
         </div>
       {% else %}
-        <div class="vacio">Sin mediciones registradas.</div>
+        <div class="vacio">{% translate "Sin mediciones registradas." %}</div>
       {% endif %}
     </a>
   {# empty se muestra cuando la lista de tinacos viene vacía. #}
   {% empty %}
-    <div class="vacio">No hay tinacos asignados a esta cuenta.</div>
+    <div class="vacio">{% translate "No hay tinacos asignados a esta cuenta." %}</div>
   {% endfor %}
 </div>
 {% endblock %}

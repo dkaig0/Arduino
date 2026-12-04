@@ -27,6 +27,9 @@
   /* Rojo para el agua no bebible, y su fondo suave. */
   --bad: #b8382f;
   --bad-soft: #fbe4e1;
+  /* Ámbar para las alertas del clima, y su fondo suave. */
+  --warn: #8a5300;
+  --warn-soft: #fdf1d8;
   /* Colores de la barra lateral oscura. */
   --sidebar-bg: #0d2b30;
   --sidebar-line: #173e44;
@@ -113,6 +116,20 @@ a:hover { color: var(--accent-strong); }
 }
 .salir:hover { color: #ffffff; }
 .stack { font-size: 10.5px; color: var(--sidebar-muted); }
+
+/* ---------- Selector de idioma (ES / EN) ---------- */
+/* Toma el color del texto que lo rodea: claro en la barra lateral, oscuro en el login. */
+.idioma { display: flex; gap: 6px; margin-bottom: 12px; }
+.idioma-boton {
+  background: none; border: 1px solid currentColor; color: inherit; opacity: .75;
+  border-radius: 7px; padding: 4px 10px; font-family: inherit; font-size: 11.5px;
+  font-weight: 600; cursor: pointer;
+}
+.idioma-boton:hover { opacity: 1; }
+/* El idioma activo se pinta con el color de la marca. */
+.idioma-boton.activo { background: var(--accent); border-color: var(--accent); color: #fff; opacity: 1; }
+/* En el login el selector va arriba a la derecha de la tarjeta. */
+.login-card .idioma { justify-content: flex-end; margin: -8px 0 8px; color: var(--text-muted); }
 
 .main { flex: 1; padding: 34px 40px; min-width: 0; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
@@ -203,6 +220,22 @@ a:hover { color: var(--accent-strong); }
 }
 .aviso-ok { background: var(--good-soft); color: var(--good); border-color: #b9e3cb; }
 .aviso-error { background: var(--bad-soft); color: var(--bad); border-color: #f0c7c2; }
+.aviso-alerta { background: var(--warn-soft); color: var(--warn); border-color: #f1d9a6; }
+
+/* ---------- Clima del tinaco (Nominatim + Open-Meteo) ---------- */
+.clima { margin-bottom: 20px; }
+/* Datos a la izquierda y mapa a la derecha; en pantallas angostas el mapa baja. */
+.clima-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px; margin-bottom: 16px;
+}
+.clima-temp { font-size: 36px; font-weight: 700; line-height: 1; }
+.clima-desc { font-size: 14px; color: var(--text-muted); margin: 6px 0 12px; }
+.clima-mapa {
+  width: 100%; height: 100%; min-height: 240px;
+  border: 1px solid var(--border); border-radius: 10px;
+}
+.clima-fuentes { font-size: 11px; color: var(--text-muted); margin-top: 12px; }
 
 /* ---------- Botones y enlaces de acción ---------- */
 .acciones { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }

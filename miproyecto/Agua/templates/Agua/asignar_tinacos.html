@@ -1,16 +1,17 @@
 {# Página para asignarle tinacos a un usuario. Solo la ve el administrador. #}
 
 {% extends "Agua/base.html" %}
+{% load i18n %}
 
-{% block titulo %}Tinacos de {{ objetivo.nombre_usuario }} · AquaVida{% endblock %}
+{% block titulo %}{% blocktranslate with nombre=objetivo.nombre_usuario %}Tinacos de {{ nombre }}{% endblocktranslate %} · AquaVida{% endblock %}
 
 {% block contenido %}
-<a class="back" href="{% url 'usuarios' %}">‹ Volver a usuarios</a>
+<a class="back" href="{% url 'usuarios' %}">{% translate "‹ Volver a usuarios" %}</a>
 
 <div class="page-head">
   <div>
     {# objetivo es el usuario al que se le están asignando tinacos. #}
-    <h1 class="page-title">Tinacos de {{ objetivo.nombre_usuario }}</h1>
+    <h1 class="page-title">{% blocktranslate with nombre=objetivo.nombre_usuario %}Tinacos de {{ nombre }}{% endblocktranslate %}</h1>
     <div class="page-sub">{{ objetivo.email_usuario }} · {{ objetivo.rol }}</div>
   </div>
 </div>
@@ -19,25 +20,25 @@
 <div class="detalle-grid">
   <div class="card">
     {# count cuenta cuántos tinacos tiene a cargo. #}
-    <div class="panel-label">A su cargo ({{ asignados.count }})</div>
+    <div class="panel-label">{% blocktranslate with cantidad=asignados.count %}A su cargo ({{ cantidad }}){% endblocktranslate %}</div>
     <table class="tabla">
       {% for t in asignados %}
         <tr>
-          <td><strong>{{ t }}</strong><br><span class="tinaco-ubicacion">{{ t.capacidad_tinaco }} litros</span></td>
+          <td><strong>{{ t }}</strong><br><span class="tinaco-ubicacion">{% blocktranslate with litros=t.capacidad_tinaco %}{{ litros }} litros{% endblocktranslate %}</span></td>
           <td class="acciones-fila">
-            <a href="{% url 'detalle_tinaco' t.id_tinaco %}">Ver</a>
+            <a href="{% url 'detalle_tinaco' t.id_tinaco %}">{% translate "Ver" %}</a>
             {# Reasignar lleva al formulario del tinaco, donde se elige otro responsable. #}
-            <a href="{% url 'tinaco_editar' t.id_tinaco %}">Reasignar</a>
+            <a href="{% url 'tinaco_editar' t.id_tinaco %}">{% translate "Reasignar" %}</a>
           </td>
         </tr>
       {% empty %}
-        <tr><td class="vacio">Este usuario no tiene tinacos a su cargo.</td></tr>
+        <tr><td class="vacio">{% translate "Este usuario no tiene tinacos a su cargo." %}</td></tr>
       {% endfor %}
     </table>
   </div>
 
   <div class="card">
-    <div class="panel-label">Asignar más tinacos</div>
+    <div class="panel-label">{% translate "Asignar más tinacos" %}</div>
     {# Solo se muestra el formulario si existen tinacos de otros usuarios. #}
     {% if formulario.tinacos.field.queryset %}
       <form method="post">
@@ -47,16 +48,18 @@
           {{ formulario.tinacos }}
         </div>
         <div class="acciones">
-          <button class="boton" type="submit">Asignar seleccionados</button>
+          <button class="boton" type="submit">{% translate "Asignar seleccionados" %}</button>
         </div>
       </form>
     {% else %}
-      <div class="vacio">Todos los tinacos ya están a cargo de este usuario.</div>
+      <div class="vacio">{% translate "Todos los tinacos ya están a cargo de este usuario." %}</div>
     {% endif %}
     {# Explicación de por qué no hay una opción para quitar. #}
     <div class="ayuda" style="margin-top: 14px;">
-      Para quitarle un tinaco, asígnalo a otro usuario con el botón «Reasignar»:
-      cada tinaco debe tener siempre un responsable.
+      {% blocktranslate trimmed %}
+        Para quitarle un tinaco, asígnalo a otro usuario con el botón «Reasignar»:
+        cada tinaco debe tener siempre un responsable.
+      {% endblocktranslate %}
     </div>
   </div>
 </div>

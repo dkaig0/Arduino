@@ -1,0 +1,17 @@
+{# Selector de idioma (ES / EN). Lo incluyen base.html y login.html. #}
+{# Envía un POST a la vista set_language de Django, que guarda el idioma elegido #}
+{# en una cookie y vuelve a la misma página ("next"), ya traducida. #}
+{% load i18n %}
+{% get_current_language as idioma_actual %}
+{% get_available_languages as idiomas %}
+<form class="idioma" action="{% url 'set_language' %}" method="post">
+  {% csrf_token %}
+  {# Página a la que se vuelve después de cambiar el idioma. #}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {# Un botón por idioma de settings.LANGUAGES; el que se presiona envía su código. #}
+  {% for codigo, nombre in idiomas %}
+    <button type="submit" name="language" value="{{ codigo }}" title="{{ nombre }}"
+            class="idioma-boton{% if codigo == idioma_actual %} activo{% endif %}"
+            {% if codigo == idioma_actual %}aria-pressed="true"{% endif %}>{{ codigo|upper }}</button>
+  {% endfor %}
+</form>

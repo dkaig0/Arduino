@@ -8,6 +8,9 @@ from django.urls import path, register_converter
 # Las vistas que responden a cada dirección.
 from . import views
 
+# Vistas de la API REST (devuelven JSON en vez de páginas).
+from . import api_views
+
 # El convertidor propio, porque los Id de este proyecto son fechas.
 from .convertidores import IdFechaConverter
 
@@ -45,4 +48,13 @@ urlpatterns = [
     path("tinaco/<idfecha:tinaco_id>/ubicacion/nueva/", views.ubicacion_nueva, name="ubicacion_nueva"),
     path("ubicacion/<idfecha:ubicacion_id>/editar/", views.ubicacion_editar, name="ubicacion_editar"),
     path("ubicacion/<idfecha:ubicacion_id>/eliminar/", views.ubicacion_eliminar, name="ubicacion_eliminar"),
+    # API REST
+    # Público: recibe usuario y contraseña y entrega el JWT para usar el resto de la API.
+    path("api/token/", api_views.token, name="api_token"),
+    # Sin Id: listar las mediciones (GET) o crear una nueva (POST).
+    path("api/mediciones/", api_views.medicion_lista, name="api_medicion_lista"),
+    # Con Id: ver (GET), reemplazar (PUT) o borrar (DELETE) una medición.
+    path("api/mediciones/<idfecha:medicion_id>/", api_views.medicion_detalle, name="api_medicion_detalle"),
+    # Clima en la ubicación del tinaco (GET), obtenido de Nominatim y Open-Meteo.
+    path("api/tinacos/<idfecha:tinaco_id>/clima/", api_views.tinaco_clima, name="api_tinaco_clima"),
 ]

@@ -14,6 +14,10 @@ from django.db import models
 # timezone.now entrega la fecha y hora actual; se usa como valor por defecto de los Id.
 from django.utils import timezone
 
+# gettext traduce un texto al idioma de la visita en el momento en que se llama.
+# gettext_lazy lo traduce recién cuando se muestra: sirve para textos definidos al cargar el archivo.
+from django.utils.translation import gettext, gettext_lazy
+
 # Límite inferior del rango en que el agua se considera bebible.
 PH_MINIMO_BEBIBLE = 6.5
 # Límite superior del rango en que el agua se considera bebible.
@@ -23,17 +27,30 @@ PH_MAXIMO_BEBIBLE = 8.5
 ROL_ADMINISTRADOR = "Administrador"
 
 
+# Nombres de los roles para mostrar en pantalla, traducidos.
+# En la base se guardan en español; aquí se indica cómo se muestran en cada idioma.
+NOMBRES_ROL = {
+    "Administrador": gettext_lazy("Administrador"),
+    "Usuario": gettext_lazy("Usuario"),
+}
+
+
+def es_ph_bebible(ph):
+    """True si el pH está dentro del rango en que el agua se considera bebible."""
+    return PH_MINIMO_BEBIBLE <= ph <= PH_MAXIMO_BEBIBLE
+
+
 def clasificar_ph(ph):
-    """Recibe un valor de pH y devuelve en palabras si el agua se puede beber."""
+    """Recibe un valor de pH y devuelve en palabras (en el idioma activo) si el agua se puede beber."""
     # Si el pH es menor que el mínimo, el agua está ácida.
     if ph < PH_MINIMO_BEBIBLE:
-        return "No bebible (ácida)"
+        return gettext("No bebible (ácida)")
     # Si es mayor que el máximo, está alcalina.
     elif ph > PH_MAXIMO_BEBIBLE:
-        return "No bebible (alcalina)"
+        return gettext("No bebible (alcalina)")
     # Si no entró en ningún caso anterior, está dentro del rango permitido.
     else:
-        return "Bebible"
+        return gettext("Bebible")
 
 
 class Rol(models.Model):
@@ -51,8 +68,9 @@ class Rol(models.Model):
         db_table = "rol"
 
     def __str__(self):
-        # Texto que representa al rol cuando se muestra en pantalla.
-        return self.rol
+        # Texto que representa al rol cuando se muestra en pantalla, en el idioma activo.
+        # Si el rol no está en NOMBRES_ROL, se muestra tal como está en la base.
+        return str(NOMBRES_ROL.get(self.rol, self.rol))
 
 
 class Usuario(models.Model):
@@ -113,7 +131,7 @@ class Tinaco(models.Model):
 
     def __str__(self):
         # Si el tinaco no tiene nombre, se muestra su Id para poder identificarlo.
-        return self.nombre_tinaco or f"Tinaco {self.id_tinaco}"
+        return self.nombre_tinaco or gettext("Tinaco %(id)s") % {"id": self.id_tinaco}
 
     def ultima_medicion(self):
         """Entrega la medición más reciente del tinaco, o None si no tiene ninguna."""
@@ -162,7 +180,8 @@ class Medicion(models.Model):
 
     def es_bebible(self):
         """Devuelve True solo cuando el agua está dentro del rango permitido."""
-        return self.estado() == "Bebible"
+        # Se compara el número, no el texto de estado(), porque ese texto cambia según el idioma.
+        return es_ph_bebible(self.ph_medicion)
 
     def posicion_escala(self):
         """Convierte el pH (0 a 14) en un porcentaje, para dibujar la marca en la escala."""

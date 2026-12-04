@@ -1,8 +1,10 @@
 {# Plantilla genérica de formularios. #}
 {# La usan todas las pantallas de crear y editar: usuario, tinaco, medición y ubicación. #}
-{# La vista decide el título, el formulario y a dónde vuelve el botón Cancelar. #}
+{# La vista decide el título, el formulario y a dónde vuelve el botón Cancelar #}
+{# (el título y el texto del botón ya llegan traducidos desde la vista). #}
 
 {% extends "Agua/base.html" %}
+{% load i18n %}
 
 {% block titulo %}{{ titulo }} · AquaVida{% endblock %}
 
@@ -10,9 +12,9 @@
 {# Algunas pantallas vuelven a una página que necesita un Id (la ficha del tinaco) #}
 {# y otras a una que no lo necesita (la lista de usuarios). #}
 {% if volver_id %}
-  <a class="back" href="{% url volver volver_id %}">‹ Volver</a>
+  <a class="back" href="{% url volver volver_id %}">{% translate "‹ Volver" %}</a>
 {% else %}
-  <a class="back" href="{% url volver %}">‹ Volver</a>
+  <a class="back" href="{% url volver %}">{% translate "‹ Volver" %}</a>
 {% endif %}
 
 <div class="page-head">
@@ -48,9 +50,9 @@
     <button class="boton" type="submit">{{ texto_boton }}</button>
     {# Cancelar es un enlace: no envía nada y vuelve a la página anterior. #}
     {% if volver_id %}
-      <a class="boton boton-secundario" href="{% url volver volver_id %}">Cancelar</a>
+      <a class="boton boton-secundario" href="{% url volver volver_id %}">{% translate "Cancelar" %}</a>
     {% else %}
-      <a class="boton boton-secundario" href="{% url volver %}">Cancelar</a>
+      <a class="boton boton-secundario" href="{% url volver %}">{% translate "Cancelar" %}</a>
     {% endif %}
   </div>
 </form>
