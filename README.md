@@ -132,7 +132,7 @@ Ninguna de las dos pide API key. Las respuestas se guardan en caché: las coorde
 python manage.py test Agua
 ```
 
-Las 48 pruebas cubren el CRUD de la API, la autenticación JWT, el bloqueo por intentos fallidos, los permisos por rol, la integración con las APIs externas (simuladas, sin internet) y el cambio de idioma. Corren en una base temporal `test_bd` que Django crea y borra sola, así que MariaDB debe estar encendido. La base `bd` no se toca.
+Las 49 pruebas cubren el CRUD de la API, la autenticación JWT, el bloqueo por intentos fallidos, los permisos por rol, la integración con las APIs externas (simuladas, sin internet), el cambio de idioma y la política de seguridad de contenido (CSP). Corren en una base temporal `test_bd` que Django crea y borra sola, así que MariaDB debe estar encendido. La base `bd` no se toca.
 
 ## Estructura
 

@@ -153,16 +153,27 @@ class UsuarioForm(forms.ModelForm):
             # Y se borra la ayuda, porque hablaba del caso de editar.
             self.fields["clave"].help_text = ""
 
-    def clean_clave(self):
-        """Django llama sola a este método para revisar el campo clave."""
-        # Se toma el valor ya limpio que escribió la persona.
-        clave = self.cleaned_data["clave"]
-        # Si escribió algo, se revisa con las reglas de contraseña de settings.py.
-        # Si no las cumple, validate_password lanza el error con la explicación.
+    def _post_clean(self):
+        """
+        Revisa la contraseña con las reglas de settings.py (AUTH_PASSWORD_VALIDATORS).
+
+        Se hace aquí y no en clean_clave porque Django copia el nombre y el correo
+        escritos al objeto recién en este paso (super()._post_clean()). Antes la
+        revisión se hacía en clean_clave, cuando la cuenta nueva aún no tenía nombre
+        ni correo, y la regla "no parecerse al nombre" nunca se aplicaba al crear.
+        Es la misma solución que usa el formulario UserCreationForm de Django.
+        """
+        # Django completa self.instance con los datos del formulario.
+        super()._post_clean()
+        # Contraseña escrita (vacía si al editar se dejó en blanco).
+        clave = self.cleaned_data.get("clave")
         if clave:
-            password_validation.validate_password(clave, self.instance)
-        # Si pasó la revisión, se devuelve tal cual.
-        return clave
+            try:
+                # Si no cumple alguna regla, lanza el error con la explicación.
+                password_validation.validate_password(clave, self.instance)
+            except forms.ValidationError as error:
+                # El error se muestra bajo el campo Contraseña.
+                self.add_error("clave", error)
 
     def save(self, commit=True):
         """Guarda el usuario, cifrando la contraseña solo si escribieron una nueva."""

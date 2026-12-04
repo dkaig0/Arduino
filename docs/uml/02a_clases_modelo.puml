@@ -1,0 +1,138 @@
+@startuml 02a_clases_modelo
+' ============================================================
+' AquaVida - Diagrama de clases (1/2): modelo de dominio
+' Refleja Agua/models.py. Cada clase es una tabla de la base "bd"
+' (managed = False). Las clases en gris pertenecen a Django.
+' ============================================================
+title AquaVida - Diagrama de clases: modelo de dominio (models.py)
+
+set separator none
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+  ArrowColor #2E6F9E
+  BackgroundColor<<Django>> #EEEEEE
+  BorderColor<<Django>> #999999
+  BackgroundColor<<utilidad>> #FFF8E1
+}
+hide empty members
+
+package "django" {
+  abstract class AbstractBaseUser <<Django>> {
+    + is_active : bool
+    + set_password(clave)
+    + check_password(clave) : bool
+  }
+  class BaseUserManager <<Django>> {
+    + normalize_email(correo) : str
+  }
+}
+
+package "Agua.models" {
+
+  class Rol <<tabla rol>> {
+    - id_rol : int {PK}
+    - rol : str [30]
+    + __str__() : str
+  }
+
+  class UsuarioManager {
+    + create_user(nombre_usuario, email_usuario, password, rol) : Usuario
+    + create_superuser(nombre_usuario, email_usuario, password) : Usuario
+  }
+
+  class Usuario <<tabla usuario>> {
+    - id_usuario : datetime {PK}
+    - nombre_usuario : str [20] {unique}
+    - email_usuario : str [30] {unique}
+    - password : str [255] {hash}
+    - rol : Rol {FK}
+    + {static} USERNAME_FIELD = "nombre_usuario"
+    + {static} EMAIL_FIELD = "email_usuario"
+    + {static} objects : UsuarioManager
+    + es_admin() : bool
+    + is_staff() : bool
+    + has_perm(perm, obj) : bool
+    + has_perms(perm_list, obj) : bool
+    + has_module_perms(app_label) : bool
+    + __str__() : str
+  }
+
+  class Tinaco <<tabla tinaco>> {
+    - id_tinaco : datetime {PK}
+    - nombre_tinaco : str [15]
+    {field} - capacidad_tinaco : int (litros, mínimo 1)
+    - usuario : Usuario {FK}
+    + ultima_medicion() : Medicion
+    + ubicacion() : Ubicacion
+    + __str__() : str
+  }
+
+  class Medicion <<tabla medicion>> {
+    - id_medicion : datetime {PK}
+    {field} - ph_medicion : decimal(4,2) [0..14]
+    {field} - agua_medicion : decimal(10,2) (mínimo 0)
+    - fecha_medicion : datetime
+    - tinaco : Tinaco {FK}
+    + clean() : void
+    + estado() : str
+    + es_bebible() : bool
+    + posicion_escala() : int
+    + porcentaje_llenado() : int
+    + __str__() : str
+  }
+
+  class Ubicacion <<tabla ubicacion>> {
+    - id_ubicacion : datetime {PK}
+    - region : str [42]
+    - ciudad : str [20]
+    - comuna : str [20]
+    - calle : str [50]
+    {field} - numero : int (mínimo 1)
+    - tinaco : Tinaco {FK}
+    + __str__() : str
+  }
+
+  class "funciones y constantes" as Utils <<utilidad>> {
+    + {static} PH_MINIMO_BEBIBLE = 6.5
+    + {static} PH_MAXIMO_BEBIBLE = 8.5
+    + {static} ROL_ADMINISTRADOR = "Administrador"
+    + {static} ROL_USUARIO = "Usuario"
+    + {static} PERMISOS_ROL_USUARIO : set
+    + {static} clasificar_ph(ph) : str
+  }
+}
+
+' --- Herencia ---
+AbstractBaseUser <|-- Usuario
+BaseUserManager <|-- UsuarioManager
+
+' --- Asociaciones (claves foráneas) ---
+Rol "1" -- "0..*" Usuario : tiene\n(RESTRICT)
+Usuario "1" -- "0..*" Tinaco : es responsable de\n(RESTRICT)
+Tinaco "1" *-- "0..*" Medicion : registra\n(CASCADE)
+Tinaco "1" *-- "0..1" Ubicacion : se instala en\n(CASCADE)
+
+' --- Dependencias ---
+UsuarioManager ..> Usuario : crea cuentas
+Usuario ..> Utils : PERMISOS_ROL_USUARIO
+Medicion ..> Utils : clasificar_ph()
+
+note right of Usuario
+  Es el AUTH_USER_MODEL del proyecto.
+  Administrador: has_perm() siempre True.
+  Usuario: solo view_tinaco, view_medicion
+  y view_ubicacion.
+end note
+
+legend right
+  Rol, Tinaco, Medicion y Ubicacion heredan de django.db.models.Model.
+  Todas las tablas usan managed = False (se crean con bd_tinacos.sql).
+  Medicion.clean(): el agua medida no puede superar la capacidad del tinaco.
+  Medicion.estado(): "Bebible" si 6,5 ≤ pH ≤ 8,5.
+endlegend
+@enduml

@@ -1,0 +1,76 @@
+@startuml 09c_patron_decorator
+' ============================================================
+' AquaVida - Patrón Decorator
+' requiere_permiso() (Agua/views.py) envuelve cada vista con
+' login_required y permission_required sin modificar su código.
+' ============================================================
+title Patrón Decorator: control de acceso a las vistas
+
+set separator none
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+  ArrowColor #2E6F9E
+}
+skinparam NoteBackgroundColor #FFFDF2
+skinparam NoteBorderColor #C9A227
+hide empty members
+
+interface Vista <<Componente>> {
+  + __call__(request, **kwargs) : HttpResponse
+}
+
+class "Vistas de Agua (views.py)" as Vistas <<Componente concreto>> {
+  + dashboard(request)
+  + detalle_tinaco(request, tinaco_id)
+  + medicion_nueva(request, tinaco_id)
+  + tinaco_eliminar(request, tinaco_id)
+  + ... (16 vistas protegidas)
+}
+
+abstract class "Decorador de vista" as Decorador <<Decorador>> {
+  - vista : Vista
+  + __call__(request, **kwargs) : HttpResponse
+}
+
+class "login_required" as Login <<Decorador concreto>> #EEEEEE {
+  + __call__(request, **kwargs) : HttpResponse
+  .. sin sesión: 302 a /login/?next= ..
+}
+
+class "permission_required(permiso)" as Perm <<Decorador concreto>> #EEEEEE {
+  - permiso : str
+  - raise_exception = True
+  + __call__(request, **kwargs) : HttpResponse
+  .. sin el permiso del rol: 403 ..
+}
+
+class "requiere_permiso(permiso)" as Requiere <<Fábrica de decoradores>> {
+  + decorador(vista) : Vista
+}
+
+Vista <|.. Vistas
+Vista <|.. Decorador
+Decorador o-up-> "1" Vista : envuelve
+Decorador <|-- Login
+Decorador <|-- Perm
+Requiere .up.> Login : compone
+Requiere .up.> Perm : compone
+
+note bottom of Requiere
+  @requiere_permiso("Agua.add_medicion")
+  def medicion_nueva(request, tinaco_id): ...
+
+  equivale a:
+  login_required(
+      permission_required("Agua.add_medicion",
+                          raise_exception=True)(medicion_nueva))
+end note
+
+legend bottom
+  En gris: decoradores de Django. En blanco: código del proyecto (Agua).
+endlegend
+@enduml

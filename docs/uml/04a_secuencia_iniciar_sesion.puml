@@ -1,0 +1,92 @@
+@startuml 04a_secuencia_iniciar_sesion
+' ============================================================
+' AquaVida - Diagrama de secuencia: Iniciar sesión
+' Incluye el bloqueo por intentos fallidos (bloqueo.py),
+' la sesión de Django y la cookie opcional "ultimo_ingreso".
+' ============================================================
+title AquaVida - Secuencia: Iniciar sesión
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam ParticipantBorderColor #2E6F9E
+skinparam ParticipantBackgroundColor #EAF4FB
+skinparam SequenceLifeLineBorderColor #2E6F9E
+autonumber
+
+actor "Usuario /\nAdministrador" as P
+participant "Navegador" as N
+
+box "Servidor Django" #F5F9FC
+  participant "views.login" as V
+  participant "IngresoForm\n(+ BloqueoPorIntentosMixin)" as F
+  participant "NombreOCorreoBackend" as B
+  participant "bloqueo" as BL
+  participant "Caché\n(LocMemCache)" as C
+end box
+
+database "MariaDB\n(bd)" as DB
+
+P -> N : Escribe usuario o correo, contraseña\ny marca "Mantener sesión iniciada"
+N -> V : POST /login/ (csrf_token, username, password, recordarme)
+activate V
+V -> F : IngresoForm(request, data)
+V -> F : is_valid()
+
+F -> BL : segundos_restantes(username)
+BL -> DB : SELECT usuario WHERE nombre_usuario = ? OR email_usuario = ?
+BL -> C : get("bloqueo:" + hash)
+C --> BL : marca de desbloqueo / None
+BL --> F : segundos
+
+alt la cuenta está bloqueada (segundos > 0)
+  F --> V : ValidationError("Cuenta bloqueada... N segundos")
+  V --> N : 200 login.html con el error
+else la cuenta no está bloqueada
+  F -> B : authenticate(request, username, password)
+  B -> DB : SELECT usuario JOIN rol\nWHERE nombre_usuario = ? OR email_usuario = ?
+  DB --> B : usuario / vacío
+
+  alt usuario existe y check_password() es correcto
+    B -> BL : limpiar(username)
+    BL -> C : delete_many(intentos, bloqueo)
+    B --> F : usuario
+    F --> V : True
+
+    V -> V : auth_login(request, usuario)
+    note right of V
+      Guarda el Id de la cuenta en la sesión
+      y cambia la clave de sesión
+      (evita la fijación de sesión).
+    end note
+
+    opt no marcó "Mantener sesión iniciada"
+      V -> V : session.set_expiry(0)\n(expira al cerrar el navegador)
+    end
+
+    opt consentimiento_cookies = "aceptadas"
+      V -> V : get_signed_cookie("ultimo_ingreso", salt = id de la cuenta)
+      V -> V : session["ingreso_anterior"] = fecha leída
+    end
+
+    V -> DB : INSERT/UPDATE django_session
+    V --> N : 302 Redirect a ?next o /\nSet-Cookie: sessionid (HttpOnly, SameSite=Lax)\n[opcional] Set-Cookie: ultimo_ingreso firmada
+    N -> P : Muestra el dashboard
+
+  else usuario no existe o contraseña incorrecta
+    B -> BL : registrar_fallo(username)
+    alt llegó a 3 intentos
+      BL -> C : set("bloqueo:" + hash, ahora + 60 s)
+    else menos de 3 intentos
+      BL -> C : set("intentos:" + hash, intentos + 1)
+    end
+    B --> F : None
+    F -> BL : segundos_restantes(username)\nintentos_restantes(username)
+    BL --> F : segundos, quedan
+    F --> V : ValidationError("Usuario o contraseña incorrectos.\nTe quedan N intento(s)...")\no "Cuenta bloqueada..." si este fue el 3er fallo
+    V --> N : 200 login.html con el error
+  end
+end
+deactivate V
+@enduml

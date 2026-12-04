@@ -1,0 +1,78 @@
+@startuml 10_despliegue_nube
+' ============================================================
+' AquaVida - Diagrama de despliegue propuesto en la nube
+' Arquitectura objetivo para ofrecer AquaVida como SaaS a varias
+' organizaciones, sobre infraestructura arrendada (IaaS) y una
+' base de datos administrada (DBaaS). La configuración por
+' variables de entorno (settings.py) permite este despliegue
+' sin cambiar el código.
+' ============================================================
+title AquaVida - Despliegue propuesto en la nube (SaaS sobre IaaS)
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam node {
+  BackgroundColor #F5F9FC
+  BorderColor #2E6F9E
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #2E6F9E
+}
+skinparam cloud {
+  BackgroundColor #FBFBFB
+  BorderColor #888888
+}
+skinparam ArrowColor #2E6F9E
+skinparam NoteBackgroundColor #FFFDF2
+skinparam NoteBorderColor #C9A227
+
+node "Computador o celular\n<<device>>" as Cliente {
+  artifact "Navegador web" as Nav
+}
+
+node "Tinaco monitoreado\n<<device>>" as Tinaco {
+  node "Arduino UNO + módulo Wi-Fi\n<<embedded device>>" as Arduino {
+    artifact "Sonda de pH" as Sonda
+  }
+}
+
+cloud "Proveedor de nube" as Nube {
+  node "Balanceador con certificado TLS\n<<PaaS>>" as Balanceador
+  node "Máquina virtual Linux\n<<IaaS>>" as VM {
+    node "Gunicorn + Django 6.1\n<<execution environment>>" as Django {
+      artifact "AquaVida (SaaS)\nmiproyecto + app Agua" as App
+      artifact "seguridad.log\n(bitácora)" as Bitacora
+    }
+  }
+  database "MariaDB administrada\n<<DBaaS>>\n(respaldo diario, cifrado)" as BD
+  node "Monitoreo de registros\n<<SaaS>>" as Monitoreo
+}
+
+node "Servidor de correo SMTP\n<<SaaS>>" as Correo
+
+Nav --> Balanceador : HTTPS 443\n(HSTS)
+Balanceador --> Django : HTTP interno
+Django --> BD : SQL sobre TLS 3306\n(DB_HOST, DB_USER, DB_PASSWORD)
+Django --> Correo : SMTP + TLS 587\n(EMAIL_HOST)
+Bitacora ..> Monitoreo : envío de eventos\nde seguridad
+Arduino ..> Balanceador : HTTPS: lecturas de pH\n(trabajo futuro)
+
+note right of VM
+  Variables de entorno en la máquina virtual:
+  DJANGO_DEBUG=False, DJANGO_SECRET_KEY,
+  DJANGO_ALLOWED_HOSTS, DB_*, EMAIL_*
+  Con DEBUG=False se activan HTTPS obligatorio,
+  HSTS y cookies seguras (settings.py).
+end note
+
+legend bottom
+  IaaS: se arrienda la máquina virtual y se administra el sistema operativo.
+  PaaS/DBaaS: el proveedor administra el balanceador y la base de datos.
+  SaaS: AquaVida se ofrece como servicio web a cada organización que tiene tinacos.
+endlegend
+@enduml

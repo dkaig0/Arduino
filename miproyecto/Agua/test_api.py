@@ -374,3 +374,26 @@ class IdiomaTests(BaseApiTest):
         self.client.post("/i18n/setlang/", {"language": "en", "next": "/login/"})
         respuesta = self.client.post("/login/", {"username": "admin", "password": "otra"})
         self.assertContains(respuesta, "Incorrect username or password.")
+
+
+class PoliticaDeContenidoTests(BaseApiTest):
+    """La política CSP bloquea recursos de otros sitios, salvo el mapa de OpenStreetMap."""
+
+    @mock.patch("Agua.views.clima_de_ubicacion")
+    def test_la_ficha_permite_solo_el_mapa_de_openstreetmap(self, clima_falso):
+        clima_falso.return_value = {
+            "coordenadas": {"latitud": -33.44, "longitud": -70.6, "precision": "calle"},
+            "actual": {"hora": None, "temperatura": 20, "humedad": 50, "precipitacion": 0,
+                       "viento": 3, "descripcion": "Despejado"},
+            "pronostico": [],
+            "alertas": [],
+            "fuentes": {"coordenadas": "Nominatim", "clima": "Open-Meteo"},
+        }
+        self.client.post("/login/", {"username": "admin", "password": CLAVE})
+        # Ficha web del tinaco: /tinaco/<Id como 20 dígitos>/
+        respuesta = self.client.get(f"/tinaco/{self.tinaco_admin.pk:%Y%m%d%H%M%S%f}/")
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, "openstreetmap.org/export/embed.html")
+        politica = respuesta["Content-Security-Policy"]
+        self.assertIn("frame-src https://www.openstreetmap.org", politica)
+        self.assertIn("default-src 'self'", politica)

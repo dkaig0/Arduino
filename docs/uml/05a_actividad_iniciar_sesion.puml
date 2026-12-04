@@ -1,0 +1,87 @@
+@startuml 05a_actividad_iniciar_sesion
+' ============================================================
+' AquaVida - Diagrama de actividad: Iniciar sesión
+' Calles: la persona que ingresa y el sistema (Django).
+' ============================================================
+title AquaVida - Actividad: Iniciar sesión
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ActivityBackgroundColor #EAF4FB
+skinparam ActivityBorderColor #2E6F9E
+skinparam ActivityDiamondBackgroundColor #FFF8E1
+skinparam ActivityDiamondBorderColor #C9A227
+
+|Usuario / Administrador|
+start
+:Abrir AquaVida en el navegador;
+
+|Sistema AquaVida|
+if (¿Ya tiene sesión iniciada?) then (sí)
+  :Redirigir al dashboard;
+  stop
+else (no)
+endif
+
+if (¿Existe la cookie\nconsentimiento_cookies?) then (no)
+  :Mostrar ventana de cookies;
+  |Usuario / Administrador|
+  :Aceptar o rechazar cookies;
+  |Sistema AquaVida|
+  :Guardar la decisión en una cookie (1 año);
+else (sí)
+endif
+
+:Mostrar formulario de ingreso;
+
+|Usuario / Administrador|
+repeat
+  :Escribir usuario o correo y contraseña;
+  :Marcar (o no) "Mantener sesión iniciada";
+  :Pulsar "Ingresar";
+
+  |Sistema AquaVida|
+  if (¿Cuenta bloqueada?) then (sí)
+    :Mostrar "Cuenta bloqueada.\nIntenta de nuevo en N segundos";
+    |Usuario / Administrador|
+    :Esperar a que termine el bloqueo;
+    |Sistema AquaVida|
+  else (no)
+    :Buscar la cuenta por nombre o correo;
+    if (¿Datos correctos y cuenta activa?) then (sí)
+      :Borrar los intentos fallidos;
+    else (no)
+      :Sumar un intento fallido;
+      if (¿Llegó a 3 intentos?) then (sí)
+        :Bloquear la cuenta 60 segundos\ny mostrar el aviso de bloqueo;
+      else (no)
+        :Mostrar "Usuario o\ncontraseña incorrectos.\nTe quedan N intento(s)";
+      endif
+    endif
+  endif
+repeat while (¿Ingreso correcto?) is (no) not (sí)
+
+:Iniciar la sesión (login) y\nrenovar la clave de sesión;
+
+if (¿Marcó "Mantener sesión iniciada"?) then (sí)
+  :La sesión dura 7 días;
+else (no)
+  :La sesión expira al cerrar el navegador;
+endif
+
+if (¿Aceptó las cookies opcionales?) then (sí)
+  :Leer la cookie firmada "ultimo_ingreso"\ny guardarla en la sesión;
+  :Crear la cookie firmada con\nla fecha de este ingreso;
+else (no)
+endif
+
+if (¿El parámetro ?next es de este sitio?) then (sí)
+  :Redirigir a la página pedida;
+else (no)
+  :Redirigir al dashboard;
+endif
+
+|Usuario / Administrador|
+:Ver el dashboard con sus tinacos;
+stop
+@enduml

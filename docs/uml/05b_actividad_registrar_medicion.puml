@@ -1,0 +1,76 @@
+@startuml 05b_actividad_registrar_medicion
+' ============================================================
+' AquaVida - Diagrama de actividad: Registrar medición
+' y clasificar la potabilidad del agua.
+' ============================================================
+title AquaVida - Actividad: Registrar medición y clasificar el agua
+
+skinparam defaultFontName Arial
+skinparam shadowing false
+skinparam ActivityBackgroundColor #EAF4FB
+skinparam ActivityBorderColor #2E6F9E
+skinparam ActivityDiamondBackgroundColor #FFF8E1
+skinparam ActivityDiamondBorderColor #C9A227
+
+|Administrador|
+start
+:Abrir la ficha de un tinaco;
+:Pulsar "Registrar medición";
+
+|Sistema AquaVida|
+if (¿Hay sesión iniciada?) then (no)
+  :Redirigir al login\ncon ?next;
+  stop
+else (sí)
+endif
+if (¿Tiene el permiso\nAgua.add_medicion?) then (no)
+  :Responder 403 Prohibido;
+  stop
+else (sí)
+endif
+if (¿Existe el tinaco?) then (no)
+  :Responder 404 No encontrado;
+  stop
+else (sí)
+endif
+:Mostrar formulario con la capacidad del tinaco;
+
+|Administrador|
+repeat
+  :Ingresar pH, litros de agua y fecha/hora;
+  :Pulsar "Registrar medición";
+
+  |Sistema AquaVida|
+  :Validar el token CSRF;
+  :Validar pH entre 0 y 14;
+  :Validar agua ≥ 0 y ≤ capacidad del tinaco;
+  :Validar fecha y hora;
+repeat while (¿Hay errores?) is (sí: mostrar los errores\nen el formulario) not (no)
+
+:Asociar la medición al tinaco;
+
+|MariaDB|
+:INSERT INTO medicion;
+
+|Sistema AquaVida|
+:Mostrar aviso "Medición registrada";
+:Abrir la ficha del tinaco;
+:Tomar la medición más reciente;
+
+if (pH) then (menor que 6,5)
+  :Estado "No bebible (ácida)";
+  :Mensaje: no apta para consumo humano;
+elseif (pH) then (mayor que 8,5)
+  :Estado "No bebible (alcalina)";
+  :Mensaje: no apta para consumo humano;
+else (entre 6,5 y 8,5)
+  :Estado "Bebible";
+  :Mensaje: apta para consumo humano;
+endif
+
+:Calcular % de llenado y posición en la escala;
+
+|Administrador|
+:Ver la ficha con el pH, el estado\ny el historial actualizado;
+stop
+@enduml
