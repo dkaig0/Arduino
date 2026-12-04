@@ -29,8 +29,9 @@ class AdministradorOSoloLectura(BasePermission):
 
     def has_permission(self, request, view):
         """DRF lo llama antes de ejecutar la vista. True deja pasar; False corta la petición."""
-        # Sin usuario no hay acceso. DRF responde 401 porque la petición no trajo un token válido.
-        if request.user is None:
+        # Sin token válido, request.user es el usuario anónimo de Django: no hay acceso.
+        # DRF responde 401 porque la petición no trajo credenciales.
+        if not request.user or not request.user.is_authenticated:
             return False
         # Leer está permitido para cualquier cuenta con sesión.
         if request.method in SAFE_METHODS:

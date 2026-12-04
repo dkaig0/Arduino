@@ -32,8 +32,8 @@ Proyecto de la asignatura Programación Back End (INACAP), alineado con el **ODS
    cd miproyecto
    pip install -r requirements.txt
    ```
-4. **Crear la base de datos.** Inicia MySQL en el panel de XAMPP y abre phpMyAdmin. Crea una base llamada `bd` (cotejamiento `utf8mb4_unicode_ci`), selecciónala y, en la pestaña **Importar**, carga el archivo `bd_tinacos.sql`. El script crea las 5 tablas y carga datos de ejemplo.
-5. **Registrar la migración inicial.** Los modelos usan `managed = False`, así que este paso no crea ni modifica tablas: solo deja anotado que la migración está aplicada.
+4. **Crear la base de datos.** Inicia MySQL en el panel de XAMPP y abre phpMyAdmin. Crea una base llamada `bd` (cotejamiento `utf8mb4_unicode_ci`), selecciónala y, en la pestaña **Importar**, carga el archivo `bd_tinacos.sql`. El script borra las tablas que existan, crea las 5 tablas del negocio y carga datos de ejemplo.
+5. **Crear las tablas de Django** (usuarios y permisos, panel de administración y sesiones). Va después del script, porque el script las borra para empezar desde cero.
    ```bash
    python manage.py migrate
    ```
@@ -41,18 +41,20 @@ Proyecto de la asignatura Programación Back End (INACAP), alineado con el **ODS
    ```bash
    python manage.py runserver
    ```
-   El sitio queda en <http://127.0.0.1:8000/>.
+   El sitio queda en <http://127.0.0.1:8000/> y el panel de administración en <http://127.0.0.1:8000/admin/>.
 
 ## Cuentas de ejemplo
 
 | Usuario | Contraseña | Rol | Puede |
 | --- | --- | --- | --- |
-| `demo` | `demo1234` | Administrador | Ver todo; crear, editar y eliminar usuarios, tinacos, mediciones y ubicaciones |
+| `demo` | `demo1234` | Administrador | Ver todo; crear, editar y eliminar usuarios, tinacos, mediciones y ubicaciones; entrar a `/admin/` |
 | `user` | `user1234` | Usuario | Solo ver sus propios tinacos |
+
+Tras 3 contraseñas incorrectas seguidas, la cuenta queda bloqueada 1 minuto. El bloqueo rige en el sitio web, en el panel de administración y en la API.
 
 ## Idioma
 
-- **Sitio web:** usa los botones **ES / EN** de la barra lateral (o arriba del formulario de ingreso). La elección queda guardada en una cookie.
+- **Sitio web y panel de administración:** usa los botones **ES / EN** de la barra lateral (o arriba del formulario de ingreso). La elección queda guardada en una cookie.
 - **API:** envía el header `Accept-Language: en` para recibir los mensajes en inglés; sin ese header responde en español.
 
 Las traducciones están en `Agua/locale/en/LC_MESSAGES/django.po`. Django lee la versión compilada `django.mo`, que ya viene incluida. Si cambias textos, regenera ambos archivos con [GNU gettext](https://mlocati.github.io/articles/gettext-iconv-windows.html) instalado:
@@ -111,6 +113,7 @@ En Postman o Thunder Client: haz el POST a `/api/token/` con el JSON del paso 1 
 | 200, 201, 204 | Lectura o actualización correcta, medición creada, medición borrada |
 | 400 | Datos inválidos (pH fuera de 0 a 14, más agua que la capacidad del tinaco, campos faltantes) |
 | 401 | Sin token, token vencido o inválido, credenciales incorrectas |
+| 429 | Cuenta bloqueada 1 minuto por 3 intentos fallidos de `/api/token/` |
 | 403 | La cuenta de rol Usuario intenta crear, modificar o borrar |
 | 404 | No existe, o pertenece a un tinaco de otra cuenta |
 | 405 | Método no permitido |
@@ -129,7 +132,7 @@ Ninguna de las dos pide API key. Las respuestas se guardan en caché: las coorde
 python manage.py test Agua
 ```
 
-Las 47 pruebas cubren el CRUD de la API, la autenticación JWT, los permisos por rol, la integración con las APIs externas (simuladas, sin internet) y el cambio de idioma. Corren en una base temporal `test_bd` que Django crea y borra sola, así que MariaDB debe estar encendido. La base `bd` no se toca.
+Las 48 pruebas cubren el CRUD de la API, la autenticación JWT, el bloqueo por intentos fallidos, los permisos por rol, la integración con las APIs externas (simuladas, sin internet) y el cambio de idioma. Corren en una base temporal `test_bd` que Django crea y borra sola, así que MariaDB debe estar encendido. La base `bd` no se toca.
 
 ## Estructura
 
@@ -142,7 +145,10 @@ miproyecto/
 │   ├── urls.py
 │   └── mariadb_xampp/        backend para usar MariaDB 10.4 con Django 6.1
 └── Agua/                     la aplicación
-    ├── models.py             tablas y regla de agua bebible
+    ├── models.py             tablas, regla de agua bebible y usuario de Django
+    ├── backends.py           login con nombre o correo
+    ├── bloqueo.py            bloqueo tras 3 intentos fallidos
+    ├── admin.py              panel de administración
     ├── views.py              páginas web (HTML)
     ├── api_views.py          API REST (JSON)
     ├── serializers.py        validación y conversión a JSON
@@ -159,6 +165,6 @@ miproyecto/
 
 Este proyecto está configurado para desarrollo local:
 
-- `SECRET_KEY` está escrita en `settings.py`. Con ella se firman las sesiones y los tokens JWT, así que en producción debe leerse desde una variable de entorno.
-- `DEBUG = True` muestra detalles internos cuando hay un error, y `ALLOWED_HOSTS` está vacío.
-- La caché vive en la memoria de cada proceso; con varios servidores habría que usar una compartida (por ejemplo, Redis).
+- Define la variable de entorno `DJANGO_SECRET_KEY`: si no existe, se usa la clave de desarrollo escrita en `settings.py`. Con ella se firman las cookies, los tokens CSRF y los tokens JWT.
+- Define `DJANGO_DEBUG=False`, porque con `DEBUG` activo se muestran detalles internos cuando hay un error. Agrega el dominio real a `ALLOWED_HOSTS`.
+- La caché (bloqueos de cuentas y respuestas de las APIs externas) vive en la memoria de cada proceso; con varios servidores habría que usar una compartida (por ejemplo, Redis).

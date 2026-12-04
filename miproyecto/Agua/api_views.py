@@ -23,12 +23,22 @@ from rest_framework.permissions import AllowAny
 # Response es la respuesta de DRF: recibe datos de Python y los entrega en el formato que se pidió.
 from rest_framework.response import Response
 
+# authenticate revisa usuario y contraseña con el backend del proyecto (backends.py),
+# el mismo del login web: acepta nombre o correo y bloquea tras 3 intentos fallidos.
+from django.contrib.auth import authenticate
+
 # gettext (abreviado _) traduce los mensajes al idioma que pide el cliente
 # (header Accept-Language) o al que eligió en el sitio web.
 from django.utils.translation import gettext as _
 
-# Revisión de credenciales y creación del JWT.
-from .autenticacion import generar_token, verificar_credenciales
+# Segundos de bloqueo que le quedan a una cuenta.
+from . import bloqueo
+
+# Creación del JWT.
+from .autenticacion import generar_token
+
+# Mismo texto que muestra el login web cuando la cuenta está bloqueada.
+from .forms import mensaje_bloqueo
 
 # Los modelos que se consultan y los serializers que los traducen.
 from .models import Medicion, Tinaco
@@ -67,9 +77,20 @@ def token(request):
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     # validated_data tiene los datos ya revisados por el serializer.
-    usuario = verificar_credenciales(
-        serializer.validated_data["usuario"], serializer.validated_data["password"]
+    identificador = serializer.validated_data["usuario"]
+    # authenticate() devuelve la cuenta si los datos son correctos, o None si no lo son
+    # (también None si la cuenta está bloqueada). Cada intento fallido suma para el bloqueo.
+    usuario = authenticate(
+        request, username=identificador, password=serializer.validated_data["password"]
     )
+    # Como en el login web, se revisa si la cuenta quedó (o ya estaba) bloqueada.
+    segundos = bloqueo.segundos_restantes(identificador)
+    if segundos:
+        # 429 Too Many Requests: demasiados intentos fallidos; hay que esperar.
+        return Response(
+            {"detail": mensaje_bloqueo(segundos)},
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
     if usuario is None:
         # 401 Unauthorized. No se dice si falló el usuario o la contraseña, para no dar pistas.
         return Response(

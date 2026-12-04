@@ -11,166 +11,336 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: Agua/api_views.py:76 Agua/views.py:172
+#: Agua/admin.py:53
+msgid "AquaVida · Administración"
+msgstr "AquaVida · Administration"
+
+#: Agua/admin.py:55
+msgid "AquaVida Admin"
+msgstr "AquaVida Admin"
+
+#: Agua/admin.py:57
+msgid "Gestión del monitoreo de agua (ODS 6)"
+msgstr "Water monitoring management (SDG 6)"
+
+#: Agua/admin.py:257
+msgid "estado del agua"
+msgstr "water status"
+
+#: Agua/admin.py:85 Agua/models.py:188
+msgid "usuarios"
+msgstr "users"
+
+#: Agua/admin.py:139
+msgid "Datos de contacto"
+msgstr "Contact details"
+
+#: Agua/admin.py:141
+msgid "Permisos"
+msgstr "Permissions"
+
+#: Agua/admin.py:150
+msgid "Fechas"
+msgstr "Dates"
+
+#: Agua/admin.py:172 Agua/models.py:269
+msgid "tinacos"
+msgstr "tanks"
+
+#: Agua/admin.py:203 Agua/admin.py:299
+msgid "estado"
+msgstr "status"
+
+#: Agua/admin.py:235 Agua/templates/Agua/dashboard.html:114
+msgid "pH actual"
+msgstr "current pH"
+
+#: Agua/admin.py:241
+msgid "¿bebible?"
+msgstr "drinkable?"
+
+#: Agua/admin.py:144
+msgid "Administrador: acceso total y a este panel. Usuario: solo puede ver sus propios tinacos."
+msgstr "Administrator: full access, including this panel. User: can only view their own tanks."
+
+#: Agua/admin.py:264 Agua/models.py:78
+msgid "Bebible"
+msgstr "Drinkable"
+
+#: Agua/admin.py:265 Agua/models.py:72
+msgid "No bebible (ácida)"
+msgstr "Not drinkable (acidic)"
+
+#: Agua/admin.py:266 Agua/models.py:75
+msgid "No bebible (alcalina)"
+msgstr "Not drinkable (alkaline)"
+
+#: Agua/api_views.py:97 Agua/forms.py:103
 msgid "Usuario o contraseña incorrectos."
 msgstr "Incorrect username or password."
 
-#: Agua/api_views.py:174
+#: Agua/api_views.py:195
 msgid "El tinaco no tiene una ubicación registrada."
 msgstr "The tank has no registered location."
 
-#: Agua/api_views.py:133
+#: Agua/api_views.py:154
 msgid "No existe una medición con ese Id."
 msgstr "There is no reading with that Id."
 
-#: Agua/api_views.py:167
+#: Agua/api_views.py:188
 msgid "No existe un tinaco con ese Id."
 msgstr "There is no tank with that Id."
 
-#: Agua/autenticacion.py:109
+#: Agua/apps.py:16 Agua/templates/Agua/detalle.html:198
+msgid "Agua"
+msgstr "Water"
+
+#: Agua/autenticacion.py:87
 msgid "El header debe tener la forma: Authorization: Bearer <token>."
 msgstr "The header must look like this: Authorization: Bearer <token>."
 
-#: Agua/autenticacion.py:117
+#: Agua/autenticacion.py:108 Agua/forms.py:104
+msgid "Esta cuenta está desactivada."
+msgstr "This account is disabled."
+
+#: Agua/autenticacion.py:95
 msgid "El token expiró. Pide uno nuevo en /api/token/."
 msgstr "The token has expired. Request a new one at /api/token/."
 
-#: Agua/autenticacion.py:120
+#: Agua/autenticacion.py:98
 msgid "Token inválido."
 msgstr "Invalid token."
 
-#: Agua/autenticacion.py:127
+#: Agua/autenticacion.py:105
 msgid "El usuario del token ya no existe."
 msgstr "The token's user no longer exists."
 
-#: Agua/forms.py:29 Agua/templates/Agua/login.html:34
+#: Agua/forms.py:35
+#, python-format
+msgid "Cuenta bloqueada por demasiados intentos fallidos. Intenta de nuevo en %(segundos)s segundos."
+msgstr "Account locked after too many failed attempts. Try again in %(segundos)s seconds."
+
+#: Agua/forms.py:110
+msgid "Usuario o correo"
+msgstr "Username or email"
+
+#: Agua/forms.py:99 Agua/templates/Agua/login.html:51
+msgid "Mantener sesión iniciada"
+msgstr "Keep me signed in"
+
+#: Agua/forms.py:124 Agua/templates/Agua/login.html:43
 msgid "Contraseña"
 msgstr "Password"
 
-#: Agua/forms.py:35
+#: Agua/forms.py:130
 msgid "Al editar, déjala vacía para mantener la contraseña actual."
 msgstr "When editing, leave it blank to keep the current password."
 
-#: Agua/forms.py:45
+#: Agua/forms.py:140
 msgid "Nombre de usuario"
 msgstr "Username"
 
-#: Agua/forms.py:46
+#: Agua/forms.py:141
 msgid "Correo electrónico"
 msgstr "Email address"
 
-#: Agua/forms.py:47 Agua/templates/Agua/usuarios.html:27
+#: Agua/forms.py:142 Agua/templates/Agua/usuarios.html:27
 msgid "Rol"
 msgstr "Role"
 
-#: Agua/forms.py:91
+#: Agua/forms.py:189
 msgid "Capacidad (litros)"
 msgstr "Capacity (liters)"
 
-#: Agua/forms.py:105
+#: Agua/forms.py:203
 msgid "Nombre del tinaco"
 msgstr "Tank name"
 
-#: Agua/forms.py:106
+#: Agua/forms.py:204
 msgid "Usuario responsable"
 msgstr "User in charge"
 
-#: Agua/forms.py:125
+#: Agua/forms.py:223
 #, python-format
 msgid "%(tinaco)s (hoy a cargo de %(nombre)s)"
 msgstr "%(tinaco)s (currently in charge: %(nombre)s)"
 
-#: Agua/forms.py:142
+#: Agua/forms.py:240
 msgid "Tinacos a cargo de otros usuarios"
 msgstr "Tanks in other users' charge"
 
-#: Agua/forms.py:160
+#: Agua/forms.py:258
 msgid "pH medido"
 msgstr "Measured pH"
 
-#: Agua/forms.py:174
+#: Agua/forms.py:272
 msgid "Agua en el tinaco (litros)"
 msgstr "Water in the tank (liters)"
 
-#: Agua/forms.py:186
+#: Agua/forms.py:284
 msgid "Fecha y hora de la medición"
 msgstr "Reading date and time"
 
-#: Agua/forms.py:223 Agua/forms.py:237
+#: Agua/forms.py:321 Agua/forms.py:335
 msgid "Número"
 msgstr "Number"
 
-#: Agua/forms.py:233
+#: Agua/forms.py:331
 msgid "Región"
 msgstr "Region"
 
-#: Agua/forms.py:234
+#: Agua/forms.py:332
 msgid "Ciudad"
 msgstr "City"
 
-#: Agua/forms.py:235
+#: Agua/forms.py:333
 msgid "Comuna"
 msgstr "Commune"
 
-#: Agua/forms.py:236
+#: Agua/forms.py:334
 msgid "Calle"
 msgstr "Street"
 
-#: Agua/forms.py:66
-msgid "La contraseña debe tener al menos 6 caracteres."
-msgstr "The password must be at least 6 characters long."
-
-#: Agua/forms.py:97
+#: Agua/forms.py:195 Agua/models.py:249
 msgid "La capacidad debe ser mayor que cero."
 msgstr "Capacity must be greater than zero."
 
-#: Agua/forms.py:115
+#: Agua/forms.py:213
 msgid "Escribe un nombre para el tinaco."
 msgstr "Enter a name for the tank."
 
-#: Agua/forms.py:168 Agua/forms.py:169
+#: Agua/forms.py:266 Agua/forms.py:267 Agua/models.py:302 Agua/models.py:303
 msgid "El pH debe estar entre 0 y 14."
 msgstr "pH must be between 0 and 14."
 
-#: Agua/forms.py:178
+#: Agua/forms.py:276 Agua/models.py:311
 msgid "El agua medida no puede ser negativa."
 msgstr "The measured water cannot be negative."
 
-#: Agua/forms.py:202
+#: Agua/forms.py:300
 #, python-format
 msgid "El tinaco almacena hasta %(litros)s litros."
 msgstr "The tank holds up to %(litros)s liters."
 
-#: Agua/forms.py:225
+#: Agua/forms.py:323 Agua/models.py:399
 msgid "El número de la dirección debe ser mayor que cero."
 msgstr "The street number must be greater than zero."
 
-#: Agua/forms.py:212 Agua/serializers.py:47
+#: Agua/forms.py:310 Agua/models.py:352 Agua/serializers.py:47
 #, python-format
 msgid "El tinaco solo almacena %(litros)s litros."
 msgstr "The tank only holds %(litros)s liters."
 
-#: Agua/models.py:33
+#: Agua/forms.py:75
+#, python-format
+msgid "Te quedan %(quedan)s intento(s) antes de que la cuenta se bloquee por 1 minuto."
+msgstr "You have %(quedan)s attempt(s) left before the account is locked for 1 minute."
+
+#: Agua/models.py:58
 msgid "Administrador"
 msgstr "Administrator"
 
-#: Agua/models.py:34 Agua/templates/Agua/usuarios.html:25
+#: Agua/models.py:59 Agua/templates/Agua/usuarios.html:25
 msgid "Usuario"
 msgstr "User"
 
-#: Agua/models.py:47
-msgid "No bebible (ácida)"
-msgstr "Not drinkable (acidic)"
+#: Agua/models.py:87 Agua/models.py:95 Agua/models.py:166
+msgid "rol"
+msgstr "role"
 
-#: Agua/models.py:50
-msgid "No bebible (alcalina)"
-msgstr "Not drinkable (alkaline)"
+#: Agua/models.py:96
+msgid "roles"
+msgstr "roles"
 
-#: Agua/models.py:53
-msgid "Bebible"
-msgstr "Drinkable"
+#: Agua/models.py:149 Agua/models.py:238
+msgid "registrado"
+msgstr "registered"
 
-#: Agua/models.py:134
+#: Agua/models.py:158
+msgid "nombre de usuario"
+msgstr "username"
+
+#: Agua/models.py:160
+msgid "correo electrónico"
+msgstr "email address"
+
+#: Agua/models.py:163
+msgid "contraseña"
+msgstr "password"
+
+#: Agua/models.py:187
+msgid "usuario"
+msgstr "user"
+
+#: Agua/models.py:245
+msgid "nombre"
+msgstr "name"
+
+#: Agua/models.py:248
+msgid "capacidad (litros)"
+msgstr "capacity (liters)"
+
+#: Agua/models.py:268 Agua/models.py:323 Agua/models.py:409
+msgid "tinaco"
+msgstr "tank"
+
+#: Agua/models.py:290 Agua/models.py:381
+msgid "registrada"
+msgstr "registered"
+
+#: Agua/models.py:298
+msgid "pH"
+msgstr "pH"
+
+#: Agua/models.py:308
+msgid "agua (litros)"
+msgstr "water (liters)"
+
+#: Agua/models.py:314
+msgid "fecha de medición"
+msgstr "reading date"
+
+#: Agua/models.py:331
+msgid "medición"
+msgstr "reading"
+
+#: Agua/models.py:332
+msgid "mediciones"
+msgstr "readings"
+
+#: Agua/models.py:388
+msgid "región"
+msgstr "region"
+
+#: Agua/models.py:390
+msgid "ciudad"
+msgstr "city"
+
+#: Agua/models.py:392
+msgid "comuna"
+msgstr "commune"
+
+#: Agua/models.py:394
+msgid "calle"
+msgstr "street"
+
+#: Agua/models.py:397
+msgid "número"
+msgstr "number"
+
+#: Agua/models.py:415
+msgid "ubicación"
+msgstr "location"
+
+#: Agua/models.py:416
+msgid "ubicaciones"
+msgstr "locations"
+
+#: Agua/models.py:260
+msgid "usuario responsable"
+msgstr "user in charge"
+
+#: Agua/models.py:273
 #, python-format
 msgid "Tinaco %(id)s"
 msgstr "Tank %(id)s"
@@ -329,192 +499,241 @@ msgstr "%(servicio)s did not respond in time."
 msgid "No se pudo consultar %(servicio)s."
 msgstr "Could not reach %(servicio)s."
 
-#: Agua/views.py:234
+#: Agua/views.py:277
+msgid "Cerraste sesión correctamente."
+msgstr "You have signed out."
+
+#: Agua/views.py:341
 msgid "Este tinaco todavía no tiene mediciones registradas."
 msgstr "This tank has no readings yet."
 
-#: Agua/views.py:356
+#: Agua/views.py:467
 msgid "No puedes eliminar la cuenta con la que estás conectado."
 msgstr "You can't delete the account you are signed in with."
 
-#: Agua/views.py:236
+#: Agua/views.py:343
 msgid "El agua está demasiado ácida. No es apta para consumo humano."
 msgstr "The water is too acidic. It is not fit for human consumption."
 
-#: Agua/views.py:312
+#: Agua/views.py:419
 msgid "Nuevo usuario"
 msgstr "New user"
 
-#: Agua/views.py:314
+#: Agua/views.py:421
 msgid "Crear usuario"
 msgstr "Create user"
 
-#: Agua/views.py:341 Agua/views.py:472 Agua/views.py:567 Agua/views.py:655
+#: Agua/views.py:452 Agua/views.py:583 Agua/views.py:678 Agua/views.py:766
 msgid "Guardar cambios"
 msgstr "Save changes"
 
-#: Agua/views.py:380
+#: Agua/views.py:491
 msgid "Esta acción no se puede deshacer."
 msgstr "This action cannot be undone."
 
-#: Agua/views.py:447
+#: Agua/views.py:558
 msgid "Nuevo tinaco"
 msgstr "New tank"
 
-#: Agua/views.py:449
+#: Agua/views.py:560
 msgid "Crear tinaco"
 msgstr "Create tank"
 
-#: Agua/views.py:533
+#: Agua/views.py:644
 msgid "Medición registrada."
 msgstr "Reading recorded."
 
-#: Agua/views.py:541
+#: Agua/views.py:652
 msgid "Registrar medición"
 msgstr "Record reading"
 
-#: Agua/views.py:558
+#: Agua/views.py:669
 msgid "Medición actualizada."
 msgstr "Reading updated."
 
-#: Agua/views.py:584
+#: Agua/views.py:695
 msgid "Medición eliminada."
 msgstr "Reading deleted."
 
-#: Agua/views.py:590
+#: Agua/views.py:701
 msgid "Eliminar medición"
 msgstr "Delete reading"
 
-#: Agua/views.py:623
+#: Agua/views.py:734
 msgid "Ubicación guardada."
 msgstr "Location saved."
 
-#: Agua/views.py:631
+#: Agua/views.py:742
 msgid "Guardar ubicación"
 msgstr "Save location"
 
-#: Agua/views.py:647
+#: Agua/views.py:758
 msgid "Ubicación actualizada."
 msgstr "Location updated."
 
-#: Agua/views.py:672
+#: Agua/views.py:783
 msgid "Ubicación eliminada."
 msgstr "Location deleted."
 
-#: Agua/views.py:678
+#: Agua/views.py:789
 msgid "Eliminar ubicación"
 msgstr "Delete location"
 
-#: Agua/views.py:104
-msgid "Tu cuenta es de solo lectura."
-msgstr "Your account is read-only."
+#: Agua/views.py:261
+msgid "Rechazaste las cookies opcionales."
+msgstr "You declined the optional cookies."
 
-#: Agua/views.py:238
+#: Agua/views.py:263
+msgid "Aceptaste las cookies."
+msgstr "You accepted the cookies."
+
+#: Agua/views.py:345
 msgid "El agua está demasiado alcalina. No es apta para consumo humano."
 msgstr "The water is too alkaline. It is not fit for human consumption."
 
-#: Agua/views.py:240
+#: Agua/views.py:347
 msgid "El agua está dentro del rango permitido. Es apta para consumo humano."
 msgstr "The water is within the allowed range. It is fit for human consumption."
 
-#: Agua/views.py:305
+#: Agua/views.py:412
 #, python-format
 msgid "Usuario %(nombre)s creado."
 msgstr "User %(nombre)s created."
 
-#: Agua/views.py:333
+#: Agua/views.py:444
 #, python-format
 msgid "Usuario %(nombre)s actualizado."
 msgstr "User %(nombre)s updated."
 
-#: Agua/views.py:339
+#: Agua/views.py:450
 #, python-format
 msgid "Editar usuario: %(nombre)s"
 msgstr "Edit user: %(nombre)s"
 
-#: Agua/views.py:359
+#: Agua/views.py:470
 #, python-format
 msgid "Este usuario tiene %(cantidad)s tinaco(s) a su cargo. Asígnalos a otro usuario antes de eliminarlo."
 msgstr "This user is in charge of %(cantidad)s tank(s). Assign them to another user before deleting this account."
 
-#: Agua/views.py:372
+#: Agua/views.py:483
 #, python-format
 msgid "Usuario %(nombre)s eliminado."
 msgstr "User %(nombre)s deleted."
 
-#: Agua/views.py:379
+#: Agua/views.py:490
 #, python-format
 msgid "Eliminar usuario: %(nombre)s"
 msgstr "Delete user: %(nombre)s"
 
-#: Agua/views.py:412
+#: Agua/views.py:523
 msgid "No seleccionaste ningún tinaco."
 msgstr "You didn't select any tank."
 
-#: Agua/views.py:440
+#: Agua/views.py:551
 #, python-format
 msgid "Tinaco %(nombre)s creado."
 msgstr "Tank %(nombre)s created."
 
-#: Agua/views.py:464
+#: Agua/views.py:575
 #, python-format
 msgid "Tinaco %(nombre)s actualizado."
 msgstr "Tank %(nombre)s updated."
 
-#: Agua/views.py:470
+#: Agua/views.py:581
 #, python-format
 msgid "Editar tinaco: %(nombre)s"
 msgstr "Edit tank: %(nombre)s"
 
-#: Agua/views.py:492
+#: Agua/views.py:603
 #, python-format
 msgid "Tinaco %(nombre)s eliminado con sus mediciones y ubicación."
 msgstr "Tank %(nombre)s deleted along with its readings and location."
 
-#: Agua/views.py:499
+#: Agua/views.py:610
 #, python-format
 msgid "Eliminar tinaco: %(nombre)s"
 msgstr "Delete tank: %(nombre)s"
 
-#: Agua/views.py:501
+#: Agua/views.py:612
 #, python-format
 msgid "Se eliminarán también sus %(cantidad)s medición(es) y su ubicación. Esta acción no se puede deshacer."
 msgstr "Its %(cantidad)s reading(s) and its location will also be deleted. This action cannot be undone."
 
-#: Agua/views.py:539
+#: Agua/views.py:650
 #, python-format
 msgid "Nueva medición: %(nombre)s"
 msgstr "New reading: %(nombre)s"
 
-#: Agua/views.py:565
+#: Agua/views.py:676
 #, python-format
 msgid "Editar medición: %(nombre)s"
 msgstr "Edit reading: %(nombre)s"
 
-#: Agua/views.py:593
+#: Agua/views.py:704
 #, python-format
 msgid "Medición del %(fecha)s con pH %(ph)s. Esta acción no se puede deshacer."
 msgstr "Reading from %(fecha)s with pH %(ph)s. This action cannot be undone."
 
-#: Agua/views.py:629
+#: Agua/views.py:740
 #, python-format
 msgid "Nueva ubicación: %(nombre)s"
 msgstr "New location: %(nombre)s"
 
-#: Agua/views.py:653
+#: Agua/views.py:764
 #, python-format
 msgid "Editar ubicación: %(nombre)s"
 msgstr "Edit location: %(nombre)s"
 
-#: Agua/views.py:679
+#: Agua/views.py:790
 #, python-format
 msgid "%(ubicacion)s. Esta acción no se puede deshacer."
 msgstr "%(ubicacion)s. This action cannot be undone."
 
-#: Agua/views.py:408
+#: Agua/views.py:519
 #, python-format
 msgid "%(cantidad)s tinaco(s) asignado(s) a %(nombre)s."
 msgstr "%(cantidad)s tank(s) assigned to %(nombre)s."
+
+#: Agua/templates/403.html:11 Agua/templates/403.html:16
+msgid "Acceso denegado"
+msgstr "Access denied"
+
+#: Agua/templates/403.html:17
+msgid "Error 403"
+msgstr "Error 403"
+
+#: Agua/templates/403.html:19
+msgid "Tu cuenta no tiene permiso para realizar esta acción."
+msgstr "Your account does not have permission to perform this action."
+
+#: Agua/templates/403.html:22
+#, python-format
+msgid "Estás conectado como <strong>%(nombre)s</strong> con rol <strong>%(rol)s</strong>."
+msgstr "You are signed in as <strong>%(nombre)s</strong> with the role <strong>%(rol)s</strong>."
+
+#: Agua/templates/403.html:27 Agua/templates/404.html:21
+msgid "Volver al dashboard"
+msgstr "Back to dashboard"
+
+#: Agua/templates/403.html:28 Agua/templates/404.html:22 Agua/templates/Agua/base.html:67 Agua/templates/Agua/login.html:58
+msgid "ODS 6"
+msgstr "SDG 6"
+
+#: Agua/templates/403.html:28 Agua/templates/404.html:22 Agua/templates/Agua/base.html:68 Agua/templates/Agua/login.html:58
+msgid "Agua limpia y saneamiento"
+msgstr "Clean water and sanitation"
+
+#: Agua/templates/404.html:11 Agua/templates/404.html:16
+msgid "Página no encontrada"
+msgstr "Page not found"
+
+#: Agua/templates/404.html:17
+msgid "Error 404"
+msgstr "Error 404"
+
+#: Agua/templates/404.html:19
+msgid "La dirección no existe o el registro no está disponible para tu cuenta."
+msgstr "The address does not exist or the record is not available to your account."
 
 #: Agua/templates/Agua/asignar_tinacos.html:6 Agua/templates/Agua/asignar_tinacos.html:14
 #, python-format
@@ -575,29 +794,25 @@ msgstr "Navigation"
 msgid "Dashboard"
 msgstr "Dashboard"
 
-#: Agua/templates/Agua/base.html:37 Agua/templates/Agua/usuarios.html:6 Agua/templates/Agua/usuarios.html:11
+#: Agua/templates/Agua/base.html:38 Agua/templates/Agua/usuarios.html:6 Agua/templates/Agua/usuarios.html:11
 msgid "Usuarios"
 msgstr "Users"
 
-#: Agua/templates/Agua/base.html:40 Agua/templates/Agua/usuarios.html:28
+#: Agua/templates/Agua/base.html:45 Agua/templates/Agua/usuarios.html:28
 msgid "Tinacos"
 msgstr "Tanks"
 
-#: Agua/templates/Agua/base.html:54 Agua/templates/Agua/dashboard.html:29
+#: Agua/templates/Agua/base.html:59 Agua/templates/Agua/dashboard.html:29
 msgid "+ Nuevo tinaco"
 msgstr "+ New tank"
 
-#: Agua/templates/Agua/base.html:62 Agua/templates/Agua/login.html:42
-msgid "ODS 6"
-msgstr "SDG 6"
-
-#: Agua/templates/Agua/base.html:63 Agua/templates/Agua/login.html:42
-msgid "Agua limpia y saneamiento"
-msgstr "Clean water and sanitation"
-
-#: Agua/templates/Agua/base.html:72
+#: Agua/templates/Agua/base.html:81
 msgid "Salir"
 msgstr "Log out"
+
+#: Agua/templates/Agua/base.html:89 Agua/templates/Agua/login.html:66
+msgid "Preferencias de cookies"
+msgstr "Cookie preferences"
 
 #: Agua/templates/Agua/confirmar.html:13 Agua/templates/Agua/confirmar.html:15 Agua/templates/Agua/formulario.html:15 Agua/templates/Agua/formulario.html:17
 msgid "‹ Volver"
@@ -615,6 +830,30 @@ msgstr "Yes, delete"
 msgid "Cancelar"
 msgstr "Cancel"
 
+#: Agua/templates/Agua/cookies.html:12
+msgid "Uso de cookies"
+msgstr "Cookie use"
+
+#: Agua/templates/Agua/cookies.html:15
+msgid "AquaVida usa cookies <strong>necesarias</strong> para funcionar: mantienen tu sesión iniciada (<span class=\"mono\">sessionid</span>) y protegen los formularios (<span class=\"mono\">csrftoken</span>)."
+msgstr "AquaVida uses <strong>necessary</strong> cookies to work: they keep you signed in (<span class=\"mono\">sessionid</span>) and protect forms (<span class=\"mono\">csrftoken</span>)."
+
+#: Agua/templates/Agua/cookies.html:22
+msgid "Con tu permiso, también usa una cookie <strong>opcional</strong>, <span class=\"mono\">ultimo_ingreso</span>, que recuerda la fecha de tu último ingreso en este navegador para mostrártela en el dashboard. Si no reconoces esa fecha, sabrás que alguien más usó tu cuenta."
+msgstr "With your permission, it also uses an <strong>optional</strong> cookie, <span class=\"mono\">ultimo_ingreso</span>, which remembers when you last signed in on this browser so the dashboard can show it to you. If you don't recognize that date, you will know someone else used your account."
+
+#: Agua/templates/Agua/cookies.html:37
+msgid "Aceptar cookies"
+msgstr "Accept cookies"
+
+#: Agua/templates/Agua/cookies.html:43
+msgid "Rechazar opcionales"
+msgstr "Decline optional cookies"
+
+#: Agua/templates/Agua/cookies.html:46
+msgid "Puedes cambiar tu decisión en «Preferencias de cookies»."
+msgstr "You can change your decision under “Cookie preferences”."
+
 #: Agua/templates/Agua/dashboard.html:16
 msgid "Dashboard de tinacos"
 msgstr "Tank dashboard"
@@ -627,49 +866,82 @@ msgstr "Drinkability of every tank, based on each sensor's latest reading."
 msgid "Estado de potabilidad de tus tinacos, según la última medición de cada sensor."
 msgstr "Drinkability of your tanks, based on each sensor's latest reading."
 
-#: Agua/templates/Agua/dashboard.html:31 Agua/templates/Agua/detalle.html:29
+#: Agua/templates/Agua/dashboard.html:31 Agua/templates/Agua/detalle.html:31
 msgid "cuenta de solo lectura"
 msgstr "read-only account"
 
-#: Agua/templates/Agua/dashboard.html:40
+#: Agua/templates/Agua/dashboard.html:39
+msgid "Tu sesión"
+msgstr "Your session"
+
+#: Agua/templates/Agua/dashboard.html:42
+msgid "(acceso total)"
+msgstr "(full access)"
+
+#: Agua/templates/Agua/dashboard.html:42
+msgid "(solo lectura de tus tinacos)"
+msgstr "(read-only access to your tanks)"
+
+#: Agua/templates/Agua/dashboard.html:45
+msgid "Ingreso anterior en este navegador"
+msgstr "Previous sign-in on this browser"
+
+#: Agua/templates/Agua/dashboard.html:49
+msgid "No disponible: no aceptaste las cookies opcionales."
+msgstr "Not available: you did not accept the optional cookies."
+
+#: Agua/templates/Agua/dashboard.html:53
+msgid "Es tu primer ingreso registrado en este navegador."
+msgstr "This is your first recorded sign-in on this browser."
+
+#: Agua/templates/Agua/dashboard.html:57
+msgid "Duración de la sesión"
+msgstr "Session length"
+
+#: Agua/templates/Agua/dashboard.html:60
+msgid "Termina al cerrar el navegador."
+msgstr "Ends when you close the browser."
+
+#: Agua/templates/Agua/dashboard.html:62
+#, python-format
+msgid "Recordada hasta el %(fecha)s."
+msgstr "Remembered until %(fecha)s."
+
+#: Agua/templates/Agua/dashboard.html:71
 msgid "Tinacos monitoreados"
 msgstr "Monitored tanks"
 
-#: Agua/templates/Agua/dashboard.html:45
+#: Agua/templates/Agua/dashboard.html:76
 msgid "Agua bebible"
 msgstr "Drinkable water"
 
-#: Agua/templates/Agua/dashboard.html:50
+#: Agua/templates/Agua/dashboard.html:81
 msgid "Agua no bebible"
 msgstr "Non-drinkable water"
 
-#: Agua/templates/Agua/dashboard.html:58
+#: Agua/templates/Agua/dashboard.html:89
 #, python-format
 msgid "Regla aplicada en <span class=\"mono\">models.py</span>: si <span class=\"mono\">%(ph_minimo)s ≤ pH ≤ %(ph_maximo)s</span> el agua se marca bebible; fuera de ese rango, no bebible."
 msgstr "Rule applied in <span class=\"mono\">models.py</span>: if <span class=\"mono\">%(ph_minimo)s ≤ pH ≤ %(ph_maximo)s</span> the water is marked drinkable; outside that range, it is not drinkable."
 
-#: Agua/templates/Agua/dashboard.html:75 Agua/templates/Agua/detalle.html:18 Agua/templates/Agua/detalle.html:101
+#: Agua/templates/Agua/dashboard.html:106 Agua/templates/Agua/detalle.html:18 Agua/templates/Agua/detalle.html:105
 msgid "Sin ubicación registrada"
 msgstr "No location registered"
 
-#: Agua/templates/Agua/dashboard.html:83
-msgid "pH actual"
-msgstr "current pH"
-
-#: Agua/templates/Agua/dashboard.html:93 Agua/templates/Agua/detalle.html:46
+#: Agua/templates/Agua/dashboard.html:124 Agua/templates/Agua/detalle.html:48
 #, python-format
 msgid "Medición: %(fecha)s"
 msgstr "Reading: %(fecha)s"
 
-#: Agua/templates/Agua/dashboard.html:94
+#: Agua/templates/Agua/dashboard.html:125
 msgid "Ver detalle ›"
 msgstr "View details ›"
 
-#: Agua/templates/Agua/dashboard.html:97 Agua/templates/Agua/detalle.html:48 Agua/templates/Agua/detalle.html:222
+#: Agua/templates/Agua/dashboard.html:128 Agua/templates/Agua/detalle.html:50 Agua/templates/Agua/detalle.html:228
 msgid "Sin mediciones registradas."
 msgstr "No readings recorded."
 
-#: Agua/templates/Agua/dashboard.html:102
+#: Agua/templates/Agua/dashboard.html:133
 msgid "No hay tinacos asignados a esta cuenta."
 msgstr "No tanks are assigned to this account."
 
@@ -681,149 +953,141 @@ msgstr "‹ Back to dashboard"
 msgid "Editar tinaco"
 msgstr "Edit tank"
 
-#: Agua/templates/Agua/detalle.html:26 Agua/templates/Agua/detalle.html:97 Agua/templates/Agua/detalle.html:216 Agua/templates/Agua/usuarios.html:53
+#: Agua/templates/Agua/detalle.html:27 Agua/templates/Agua/detalle.html:100 Agua/templates/Agua/detalle.html:221 Agua/templates/Agua/usuarios.html:53
 msgid "Eliminar"
 msgstr "Delete"
 
-#: Agua/templates/Agua/detalle.html:36
+#: Agua/templates/Agua/detalle.html:38
 msgid "pH medido por el sensor"
 msgstr "pH measured by the sensor"
 
-#: Agua/templates/Agua/detalle.html:53
+#: Agua/templates/Agua/detalle.html:55
 msgid "Resultado del análisis"
 msgstr "Analysis result"
 
-#: Agua/templates/Agua/detalle.html:70
+#: Agua/templates/Agua/detalle.html:72
 #, python-format
 msgid "rango bebible %(ph_minimo)s – %(ph_maximo)s"
 msgstr "drinkable range %(ph_minimo)s – %(ph_maximo)s"
 
-#: Agua/templates/Agua/detalle.html:78
+#: Agua/templates/Agua/detalle.html:80
 msgid "Sensor"
 msgstr "Sensor"
 
-#: Agua/templates/Agua/detalle.html:78
+#: Agua/templates/Agua/detalle.html:80
 msgid "Sonda de pH conectada a Arduino UNO"
 msgstr "pH probe connected to an Arduino UNO"
 
-#: Agua/templates/Agua/detalle.html:80
+#: Agua/templates/Agua/detalle.html:82
 msgid "Registrado"
 msgstr "Registered"
 
-#: Agua/templates/Agua/detalle.html:83
+#: Agua/templates/Agua/detalle.html:85
 msgid "Agua en el tinaco"
 msgstr "Water in the tank"
 
-#: Agua/templates/Agua/detalle.html:85
+#: Agua/templates/Agua/detalle.html:87
 #, python-format
 msgid "%(agua)s de %(capacidad)s litros"
 msgstr "%(agua)s of %(capacidad)s liters"
 
-#: Agua/templates/Agua/detalle.html:89
+#: Agua/templates/Agua/detalle.html:91
 msgid "Dirección"
 msgstr "Address"
 
-#: Agua/templates/Agua/detalle.html:96 Agua/templates/Agua/detalle.html:215 Agua/templates/Agua/usuarios.html:52
+#: Agua/templates/Agua/detalle.html:98 Agua/templates/Agua/detalle.html:219 Agua/templates/Agua/usuarios.html:52
 msgid "Editar"
 msgstr "Edit"
 
-#: Agua/templates/Agua/detalle.html:104
+#: Agua/templates/Agua/detalle.html:108
 msgid "Agregar ubicación"
 msgstr "Add location"
 
-#: Agua/templates/Agua/detalle.html:110
+#: Agua/templates/Agua/detalle.html:114
 msgid "Responsable"
 msgstr "Person in charge"
 
-#: Agua/templates/Agua/detalle.html:119
+#: Agua/templates/Agua/detalle.html:123
 msgid "Clima en la ubicación del tinaco"
 msgstr "Weather at the tank's location"
 
-#: Agua/templates/Agua/detalle.html:127
+#: Agua/templates/Agua/detalle.html:131
 msgid "Humedad"
 msgstr "Humidity"
 
-#: Agua/templates/Agua/detalle.html:128
+#: Agua/templates/Agua/detalle.html:132
 msgid "Lluvia ahora"
 msgstr "Rain now"
 
-#: Agua/templates/Agua/detalle.html:129
+#: Agua/templates/Agua/detalle.html:133
 msgid "Viento"
 msgstr "Wind"
 
-#: Agua/templates/Agua/detalle.html:131
+#: Agua/templates/Agua/detalle.html:135
 msgid "Coordenadas"
 msgstr "Coordinates"
 
-#: Agua/templates/Agua/detalle.html:134
+#: Agua/templates/Agua/detalle.html:138
 msgid "Actualizado"
 msgstr "Updated"
 
-#: Agua/templates/Agua/detalle.html:138
+#: Agua/templates/Agua/detalle.html:142
 #, python-format
 msgid "No se encontró la calle exacta; se usa el centro de la comuna %(comuna)s."
 msgstr "The exact street was not found; the center of %(comuna)s is used instead."
 
-#: Agua/templates/Agua/detalle.html:142
+#: Agua/templates/Agua/detalle.html:146
 msgid "Mapa de la ubicación del tinaco"
 msgstr "Map of the tank's location"
 
-#: Agua/templates/Agua/detalle.html:154
+#: Agua/templates/Agua/detalle.html:158
 msgid "Día"
 msgstr "Day"
 
-#: Agua/templates/Agua/detalle.html:155
+#: Agua/templates/Agua/detalle.html:159
 msgid "Clima"
 msgstr "Weather"
 
-#: Agua/templates/Agua/detalle.html:156
+#: Agua/templates/Agua/detalle.html:160
 msgid "Mín / Máx"
 msgstr "Min / Max"
 
-#: Agua/templates/Agua/detalle.html:157
+#: Agua/templates/Agua/detalle.html:161
 msgid "Lluvia"
 msgstr "Rain"
 
-#: Agua/templates/Agua/detalle.html:172
+#: Agua/templates/Agua/detalle.html:176
 msgid "Fuentes:"
 msgstr "Sources:"
 
-#: Agua/templates/Agua/detalle.html:175
+#: Agua/templates/Agua/detalle.html:179
 #, python-format
 msgid "No se pudo obtener el clima: %(error_clima)s"
 msgstr "Could not get the weather: %(error_clima)s"
 
-#: Agua/templates/Agua/detalle.html:183
+#: Agua/templates/Agua/detalle.html:187
 msgid "Mediciones registradas"
 msgstr "Recorded readings"
 
-#: Agua/templates/Agua/detalle.html:185
+#: Agua/templates/Agua/detalle.html:189
 msgid "+ Nueva medición"
 msgstr "+ New reading"
 
-#: Agua/templates/Agua/detalle.html:192
+#: Agua/templates/Agua/detalle.html:196
 msgid "Fecha"
 msgstr "Date"
 
-#: Agua/templates/Agua/detalle.html:194
-msgid "Agua"
-msgstr "Water"
-
-#: Agua/templates/Agua/detalle.html:195
+#: Agua/templates/Agua/detalle.html:199
 msgid "Estado"
 msgstr "Status"
 
-#: Agua/templates/Agua/login.html:9 Agua/templates/Agua/login.html:38
+#: Agua/templates/Agua/login.html:9 Agua/templates/Agua/login.html:54
 msgid "Ingresar"
 msgstr "Sign in"
 
 #: Agua/templates/Agua/login.html:19
 msgid "Monitoreo de pH en tinacos de agua"
 msgstr "pH monitoring for water tanks"
-
-#: Agua/templates/Agua/login.html:30
-msgid "Usuario o correo"
-msgstr "Username or email"
 
 #: Agua/templates/Agua/usuarios.html:12
 msgid "Cuentas que pueden entrar al sistema y el rol de cada una."

@@ -22,6 +22,7 @@ from unittest import mock
 import jwt
 from django.conf import settings
 from django.contrib.auth.hashers import make_password
+from django.core.cache import cache
 from django.test import override_settings
 
 # APITestCase es el TestCase de Django con un cliente que entiende JSON y headers.
@@ -48,11 +49,11 @@ class BaseApiTest(APITestCase):
         # Los Id se dan a mano porque son fechas y deben ser distintos.
         cls.admin = Usuario.objects.create(
             id_usuario=datetime(2026, 1, 1, 9, 0), nombre_usuario="admin",
-            email_usuario="admin@prueba.cl", password_usuario=make_password(CLAVE), rol=rol_admin,
+            email_usuario="admin@prueba.cl", password=make_password(CLAVE), rol=rol_admin,
         )
         cls.lector = Usuario.objects.create(
             id_usuario=datetime(2026, 1, 2, 9, 0), nombre_usuario="lector",
-            email_usuario="lector@prueba.cl", password_usuario=make_password(CLAVE), rol=rol_usuario,
+            email_usuario="lector@prueba.cl", password=make_password(CLAVE), rol=rol_usuario,
         )
         cls.tinaco_admin = Tinaco.objects.create(
             id_tinaco=datetime(2026, 1, 3, 9, 0), nombre_tinaco="Del admin",
@@ -76,6 +77,11 @@ class BaseApiTest(APITestCase):
             agua_medicion=Decimal("300"), fecha_medicion=datetime(2026, 1, 6, 9, 0),
             tinaco=cls.tinaco_lector,
         )
+
+    def setUp(self):
+        # La caché guarda los intentos fallidos de ingreso (bloqueo.py) y el clima:
+        # se limpia para que una prueba no herede el bloqueo ni los datos de otra.
+        cache.clear()
 
     def autenticar(self, usuario):
         """Pone el header Authorization: Bearer <token> en todas las peticiones siguientes."""
@@ -118,6 +124,25 @@ class TokenTests(BaseApiTest):
         )
         self.assertEqual(respuesta.status_code, 401)
         self.assertNotIn("access", respuesta.data)
+
+    def test_tres_intentos_fallidos_bloquean_la_cuenta(self):
+        # Mismo bloqueo que el login web (backends.py y bloqueo.py).
+        for _ in range(2):
+            respuesta = self.client.post(
+                "/api/token/", {"usuario": "admin", "password": "otra"}, format="json"
+            )
+            self.assertEqual(respuesta.status_code, 401)
+        # El tercer intento fallido bloquea la cuenta y ya responde 429.
+        respuesta = self.client.post(
+            "/api/token/", {"usuario": "admin", "password": "otra"}, format="json"
+        )
+        self.assertEqual(respuesta.status_code, 429)
+        # Bloqueada: ni siquiera la contraseña correcta sirve durante 1 minuto.
+        respuesta = self.client.post(
+            "/api/token/", {"usuario": "admin", "password": CLAVE}, format="json"
+        )
+        self.assertEqual(respuesta.status_code, 429)
+        self.assertIn("bloqueada", str(respuesta.data["detail"]))
 
     def test_faltan_campos_responde_400(self):
         respuesta = self.client.post("/api/token/", {"usuario": "admin"}, format="json")
@@ -205,6 +230,7 @@ class CrudAdministradorTests(BaseApiTest):
     """GET, POST, PUT y DELETE con el rol Administrador, revisando lo que queda en la base."""
 
     def setUp(self):
+        super().setUp()
         self.autenticar(self.admin)
 
     def test_get_lista_todas_las_mediciones(self):
@@ -285,7 +311,7 @@ class CrudAdministradorTests(BaseApiTest):
 
 
 class LoginWebTests(BaseApiTest):
-    """El login del sitio web usa la misma verificación de credenciales que la API."""
+    """El login del sitio web y la API revisan las credenciales con el mismo backend de Django."""
 
     def test_login_web_correcto_redirige_al_dashboard(self):
         respuesta = self.client.post("/login/", {"username": "admin", "password": CLAVE})

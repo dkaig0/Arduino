@@ -5,6 +5,8 @@ El sitio web recuerda a la persona con una cookie de sesión, pero una API REST
 no guarda estado: cada petición debe traer su propia credencial. Por eso la API usa JWT:
 
 1. El cliente envía usuario y contraseña a POST /api/token/ y recibe un token.
+   Las credenciales se revisan con authenticate() de Django, igual que en el login web:
+   mismo backend (nombre o correo) y mismo bloqueo tras 3 intentos fallidos (backends.py).
 2. En cada petición siguiente envía el header:  Authorization: Bearer <token>
 3. JWTAutenticacion (esta clase) revisa la firma y la fecha de vencimiento del token
    y carga el usuario correspondiente desde la tabla usuario.
@@ -24,12 +26,6 @@ import jwt
 # settings trae la SECRET_KEY con la que se firman los tokens y la duración configurada.
 from django.conf import settings
 
-# check_password compara una contraseña escrita con el hash guardado en la base.
-from django.contrib.auth.hashers import check_password
-
-# Q permite buscar por nombre O por correo.
-from django.db.models import Q
-
 # gettext (abreviado _) traduce los mensajes de error al idioma de la petición.
 from django.utils.translation import gettext as _
 
@@ -46,24 +42,6 @@ ALGORITMO = "HS256"
 
 # Palabra que va antes del token en el header Authorization.
 PREFIJO = "Bearer"
-
-
-def verificar_credenciales(identificador, clave):
-    """Devuelve el usuario si el nombre (o correo) y la contraseña son correctos; si no, None.
-
-    La usan el login del sitio web y el endpoint /api/token/, así las dos entradas
-    aplican exactamente la misma regla.
-    """
-    # Se busca una cuenta cuyo nombre O cuyo correo coincida.
-    usuario = (
-        Usuario.objects.select_related("rol")
-        .filter(Q(nombre_usuario=identificador) | Q(email_usuario=identificador))
-        .first()
-    )
-    # Debe existir la cuenta y la contraseña debe coincidir con el hash guardado.
-    if usuario is not None and check_password(clave, usuario.password_usuario):
-        return usuario
-    return None
 
 
 def generar_token(usuario):
@@ -125,6 +103,9 @@ class JWTAutenticacion(BaseAuthentication):
             usuario = Usuario.objects.select_related("rol").get(pk=id_usuario)
         except (KeyError, ValueError, Usuario.DoesNotExist):
             raise AuthenticationFailed(_("El usuario del token ya no existe."))
+        # Una cuenta desactivada no puede seguir usando la API, aunque su token no haya vencido.
+        if not usuario.is_active:
+            raise AuthenticationFailed(_("Esta cuenta está desactivada."))
 
         # DRF guarda el primer valor en request.user y el segundo en request.auth.
         return (usuario, datos)
