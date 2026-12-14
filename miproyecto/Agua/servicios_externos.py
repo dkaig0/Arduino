@@ -142,13 +142,16 @@ def consultar_json(url, parametros, nombre_servicio):
             gettext("%(servicio)s no respondió a tiempo.") % {"servicio": nombre_servicio},
             codigo_http=504,
         )
-    except (requests.RequestException, ValueError):
+    except (requests.RequestException, ValueError) as error:
         # RequestException: sin conexión o error HTTP. ValueError: la respuesta no era JSON.
         # 502 Bad Gateway: el servicio externo falló.
-        raise ErrorServicioExterno(
-            gettext("No se pudo consultar %(servicio)s.") % {"servicio": nombre_servicio},
-            codigo_http=502,
-        )
+        mensaje = gettext("No se pudo consultar %(servicio)s.") % {"servicio": nombre_servicio}
+        # Si el servicio alcanzó a responder, se agrega su código (por ejemplo 429 = demasiadas
+        # consultas): ayuda a saber si el problema es nuestro o del servicio externo.
+        codigo = getattr(getattr(error, "response", None), "status_code", None)
+        if codigo:
+            mensaje += f" (HTTP {codigo})"
+        raise ErrorServicioExterno(mensaje, codigo_http=502)
 
 
 # ---------------------------------------------------------------
