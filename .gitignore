@@ -24,3 +24,6 @@ db.sqlite3-journal
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Archivos estáticos reunidos por collectstatic
+staticfiles/

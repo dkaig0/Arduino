@@ -37,6 +37,16 @@ DEBUG = os.environ.get('DJANGO_DEBUG', 'True') == 'True'
 # por ejemplo "aquavida.cl,www.aquavida.cl", sin tocar el código.
 ALLOWED_HOSTS = os.environ.get('DJANGO_ALLOWED_HOSTS', 'localhost,127.0.0.1').split(',')
 
+# Orígenes aceptados en los formularios POST enviados por HTTPS (protección CSRF).
+CSRF_TRUSTED_ORIGINS = []
+
+# Render (hosting en la nube) define RENDER_EXTERNAL_HOSTNAME con el dominio del servicio,
+# por ejemplo "aquavida.onrender.com": se agrega solo, sin escribirlo en el código.
+RENDER_EXTERNAL_HOSTNAME = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if RENDER_EXTERNAL_HOSTNAME:
+    ALLOWED_HOSTS.append(RENDER_EXTERNAL_HOSTNAME)
+    CSRF_TRUSTED_ORIGINS.append(f'https://{RENDER_EXTERNAL_HOSTNAME}')
+
 
 # Aplicaciones activas en el proyecto.
 INSTALLED_APPS = [
@@ -62,6 +72,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     # Agrega protecciones básicas de seguridad a las respuestas.
     'django.middleware.security.SecurityMiddleware',
+    # Sirve la hoja de estilos y demás archivos estáticos en el servidor de producción
+    # (con DEBUG = False, Django no los sirve por sí mismo).
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     # Agrega la cabecera Content-Security-Policy (ver SECURE_CSP más abajo).
     'django.middleware.csp.ContentSecurityPolicyMiddleware',
     # Lee y escribe la cookie de sesión (sessionid) y carga la sesión desde la base.
@@ -153,6 +166,10 @@ CSRF_COOKIE_SECURE = not DEBUG
 
 # Toda visita por http:// se redirige a https://.
 SECURE_SSL_REDIRECT = not DEBUG
+# En la nube (Render), el HTTPS lo atiende un proxy que reenvía la visita a Django por
+# HTTP y avisa con el header X-Forwarded-Proto que el original era HTTPS. Sin esto,
+# Django creería que toda visita es HTTP y la redirigiría a HTTPS sin fin.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 # HSTS: el navegador recuerda por un año que este sitio solo se abre con HTTPS.
 SECURE_HSTS_SECONDS = 0 if DEBUG else 60 * 60 * 24 * 365
 # La regla anterior vale también para los subdominios.
@@ -255,6 +272,15 @@ DATABASES = {
     }
 }
 
+# En la nube (Render) la base es PostgreSQL y su dirección completa llega en la variable
+# DATABASE_URL (postgresql://usuario:clave@servidor:puerto/base). Si existe, reemplaza
+# a la configuración de MariaDB. Las tablas del negocio las crea el comando crear_tablas.
+if os.environ.get('DATABASE_URL'):
+    import dj_database_url
+
+    # conn_max_age reutiliza la conexión 10 minutos en vez de abrir una por visita.
+    DATABASES['default'] = dj_database_url.config(conn_max_age=600)
+
 
 # Idioma y zona horaria
 # https://docs.djangoproject.com/en/6.1/topics/i18n/
@@ -287,6 +313,14 @@ USE_TZ = False
 
 # Dirección desde la que se sirven; por ejemplo /static/Agua/estilos.css.
 STATIC_URL = 'static/'
+# Carpeta donde "python manage.py collectstatic" junta todos los archivos estáticos
+# (los de la app y los de Django Admin) para que WhiteNoise los sirva en producción.
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+# WhiteNoise guarda además una versión comprimida de cada archivo (gzip y brotli).
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage'},
+}
 
 
 # Correo

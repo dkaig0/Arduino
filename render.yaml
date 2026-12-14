@@ -1,0 +1,37 @@
+# Publicación en Render (https://render.com) con "Blueprint":
+# crea el sitio web y su base PostgreSQL a partir de este archivo.
+services:
+  - type: web
+    name: aquavida
+    runtime: python
+    plan: free
+    # El proyecto Django está en la carpeta miproyecto/ del repositorio.
+    rootDir: miproyecto
+    # 1) dependencias, 2) archivos estáticos, 3) tablas del negocio,
+    # 4) tablas de Django, 5) datos de ejemplo (solo si la base está vacía).
+    buildCommand: >-
+      pip install -r requirements-render.txt &&
+      python manage.py collectstatic --noinput &&
+      python manage.py crear_tablas &&
+      python manage.py migrate --noinput &&
+      python manage.py cargar_demo
+    startCommand: gunicorn miproyecto.wsgi:application
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: aquavida-db
+          property: connectionString
+      # Clave secreta aleatoria generada por Render (firma sesiones y tokens JWT).
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "False"
+      # Un solo proceso: el bloqueo por intentos fallidos y la caché viven en su memoria.
+      - key: WEB_CONCURRENCY
+        value: "1"
+
+databases:
+  - name: aquavida-db
+    plan: free
+    databaseName: aquavida
+    user: aquavida

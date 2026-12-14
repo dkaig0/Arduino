@@ -161,10 +161,33 @@ miproyecto/
     └── tests.py, test_api.py pruebas automatizadas
 ```
 
-## Antes de publicar en un servidor real
+## Publicación en Render
 
-Este proyecto está configurado para desarrollo local:
+El repositorio trae un archivo `render.yaml` que crea en [Render](https://render.com) el sitio web y su base de datos PostgreSQL en un solo paso. En Render no se usa MariaDB: cuando existe la variable `DATABASE_URL`, el proyecto se conecta a PostgreSQL.
 
-- Define la variable de entorno `DJANGO_SECRET_KEY`: si no existe, se usa la clave de desarrollo escrita en `settings.py`. Con ella se firman las cookies, los tokens CSRF y los tokens JWT.
-- Define `DJANGO_DEBUG=False`, porque con `DEBUG` activo se muestran detalles internos cuando hay un error. Agrega el dominio real a `ALLOWED_HOSTS`.
-- La caché (bloqueos de cuentas y respuestas de las APIs externas) vive en la memoria de cada proceso; con varios servidores habría que usar una compartida (por ejemplo, Redis).
+1. Crea una cuenta en <https://render.com> (se puede entrar con la cuenta de GitHub) y autoriza el acceso al repositorio.
+2. En el panel elige **New → Blueprint**, selecciona este repositorio y confirma con **Apply**.
+3. Render instala las dependencias de `miproyecto/requirements-render.txt` y prepara la base:
+   - `collectstatic` junta los archivos estáticos (los sirve WhiteNoise);
+   - `crear_tablas` crea las 5 tablas del negocio, que en local crea `bd_tinacos.sql`;
+   - `migrate` crea las tablas de Django;
+   - `cargar_demo` carga los datos de ejemplo, solo si la base está vacía.
+4. Al terminar, el sitio queda en `https://<nombre-del-servicio>.onrender.com`, con las mismas cuentas de ejemplo (`demo` / `demo1234` y `user` / `user1234`).
+
+Cada `git push` a `main` vuelve a publicar el sitio solo. Render genera una `DJANGO_SECRET_KEY` aleatoria y deja `DJANGO_DEBUG=False`, así que el sitio funciona solo por HTTPS.
+
+**Límites del plan gratuito:** el sitio se suspende tras 15 minutos sin visitas, y la primera visita siguiente tarda cerca de un minuto en despertarlo. La base PostgreSQL gratuita vence 30 días después de crearla; luego hay 14 días para pasarla a un plan pagado antes de que Render la borre.
+
+**Seguridad del sitio publicado:** cualquiera puede entrar con las cuentas de ejemplo. Para usar otras contraseñas, define `DEMO_CLAVE_ADMIN` y `DEMO_CLAVE_USUARIO` en el panel de Render antes de la primera publicación, o cámbialas desde `/admin/`.
+
+## Configuración para producción
+
+- `DJANGO_SECRET_KEY`: si no existe, se usa la clave de desarrollo escrita en `settings.py`. Con ella se firman las cookies, los tokens CSRF y los tokens JWT.
+- `DJANGO_DEBUG=False`: con `DEBUG` activo se muestran detalles internos cuando hay un error. Activa además HTTPS obligatorio y HSTS.
+- `DJANGO_ALLOWED_HOSTS`: el dominio real del sitio. En Render se agrega solo, a partir de `RENDER_EXTERNAL_HOSTNAME`.
+- `DATABASE_URL`: dirección de una base PostgreSQL; sin ella se usa la MariaDB local.
+- La caché (bloqueos de cuentas y respuestas de las APIs externas) vive en la memoria del proceso; con varios servidores habría que usar una compartida (por ejemplo, Redis).
+
+## Informe
+
+El informe técnico de la evaluación está en [`docs/AquaVida_Informe_Tecnico.pdf`](docs/AquaVida_Informe_Tecnico.pdf).

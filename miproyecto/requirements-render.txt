@@ -1,0 +1,19 @@
+# Dependencias para publicar en Render (PostgreSQL en vez de MariaDB).
+# Son las de requirements.txt sin mysqlclient, más el servidor y el driver de PostgreSQL.
+asgiref==3.12.1
+Django==6.1
+sqlparse==0.6.0
+tzdata==2026.3
+djangorestframework==3.18.3
+requests==2.34.2
+certifi==2026.11.20
+charset-normalizer==3.5.3
+idna==3.21
+urllib3==2.8.0
+PyJWT==2.15.1
+whitenoise==6.12.0
+dj-database-url==3.1.2
+# Servidor web de producción.
+gunicorn==27.0.1
+# Conexión con PostgreSQL.
+psycopg[binary]==3.3.7
